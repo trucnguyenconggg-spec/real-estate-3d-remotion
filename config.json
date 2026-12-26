@@ -1,32 +1,39 @@
 {
   "video": {
-    "id": "PhuYenTravelRouteV2",
+    "id": "PhuYenTravelRouteV25",
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "durationInSeconds": 42
+    "durationInSeconds": 44
   },
   "chrome": {
     "topLeftLabel": "LỘ TRÌNH PHÚ YÊN",
     "topRightLabel": "Bản đồ vệ tinh 3D"
   },
   "hook": {
-    "eyebrow": "NAM → BẮC • 5 ĐIỂM PHẢI ĐẾN",
-    "title": "PHÚ YÊN 2N1Đ",
-    "subtitle": "ĐI 1 LÈO KHÔNG NGƯỢC ĐƯỜNG",
-    "note": "Mũi Điện → Tháp Nghinh Phong → Bãi Xép → Đầm Ô Loan → Gành Đá Đĩa"
+    "eyebrow": "6 CHẶNG NAM → BẮC • 72.5 KM",
+    "title": "PHÚ YÊN 1 TRỤC NAM - BẮC",
+    "subtitle": "(LỊCH TRÌNH THỰC TẾ)",
+    "note": "Mũi Điện → Nghinh Phong → Bãi Xép → Hòn Yến → Cầu An Hải → Gành Đá Đĩa"
   },
   "outro": {
-    "badge": "TRỌN VẸN 5 ĐIỂM • NAM → BẮC",
-    "ctaTitle": "LƯU LẠI cho chuyến đi sắp tới!",
-    "question": "Bạn thích tuyến Nam hay tuyến Bắc hơn?"
+    "badge": "ĐỐ BẠN BIẾT ĐỊA ĐIỂM NÀY",
+    "question": "Còn 1 hòn đảo cực đẹp ngay gần Ô Loan, bạn nào biết tên không? 👇",
+    "mysteryPin": {
+      "coordinates": [13.2856, 109.3358],
+      "anchorFrom": [13.2878, 109.2665],
+      "symbol": "?",
+      "label": "ĐẢO BÍ ẨN ?"
+    }
   },
   "theme": {
     "primaryGold": "#F5C451",
+    "amberGold": "#F59E0B",
     "brightGold": "#FFE8A3",
     "accentCyan": "#38BDF8",
     "accentEmerald": "#34D399",
     "accentCoral": "#FB923C",
+    "mysteryRed": "#EF4444",
     "darkBg": "#060C18"
   },
   "map": {
@@ -38,18 +45,20 @@
       "exaggeration": 1.5
     },
     "overviewCenter": [13.128, 109.342],
-    "outroCenter": [13.125, 109.345]
+    "outroCenter": [13.155, 109.335]
   },
   "routeWaypoints": [
     [12.8967, 109.4517],
     [12.952, 109.406],
     [13.025, 109.354],
     [13.1047, 109.3175],
-    [13.151, 109.3025],
+    [13.152, 109.302],
     [13.195, 109.295],
-    [13.238, 109.2805],
-    [13.2786, 109.27],
-    [13.318, 109.285],
+    [13.211, 109.29],
+    [13.2269, 109.2866],
+    [13.257, 109.276],
+    [13.2878, 109.2665],
+    [13.322, 109.281],
     [13.3542, 109.2936]
   ],
   "stops": [
@@ -60,6 +69,7 @@
       "name": "Mũi Điện (Đại Lãnh)",
       "shortName": "Mũi Điện",
       "time": "05:00",
+      "km": 0.0,
       "caption": "05:00 · Đón bình minh sớm nhất đất liền",
       "coordinates": [12.8967, 109.4517],
       "routeWaypointIndex": 0,
@@ -68,9 +78,9 @@
       "color": "#FB923C",
       "camera": {
         "zoom": 13.7,
-        "pitch": 64,
-        "bearingStart": -30,
-        "bearingEnd": -8
+        "pitch": 63,
+        "bearingStart": -28,
+        "bearingEnd": -14
       }
     },
     {
@@ -79,85 +89,187 @@
       "legBadge": "CHẶNG 2 • TUY HÒA",
       "name": "Tháp Nghinh Phong",
       "shortName": "Nghinh Phong",
-      "time": "08:30",
-      "caption": "08:30 · Check-in biểu tượng Tuy Hòa",
+      "time": "08:00",
+      "km": 35.0,
+      "caption": "08:00 · Check-in biểu tượng Tuy Hòa",
       "coordinates": [13.1047, 109.3175],
       "routeWaypointIndex": 3,
       "image": "images/thap-nghinh-phong.jpg",
-      "imageCredit": "Ảnh: Wikimedia",
-      "color": "#F5C451",
+      "imageCredit": "Ảnh: Tư liệu du lịch",
+      "color": "#38BDF8",
       "camera": {
-        "zoom": 14.0,
+        "zoom": 14.1,
         "pitch": 62,
         "bearingStart": -18,
-        "bearingEnd": 4
+        "bearingEnd": -4
       }
     },
     {
       "id": "bai-xep",
       "order": 3,
       "legBadge": "CHẶNG 3 • TUYẾN BẮC",
-      "name": "Bãi Xép Phú Yên",
+      "name": "Bãi Xép",
       "shortName": "Bãi Xép",
-      "time": "10:00",
-      "caption": "10:00 Bãi Xép · 12:00 Ăn hải sản Đầm Ô Loan",
+      "time": "09:30",
+      "km": 48.0,
+      "caption": "09:30 · Phim trường Hoa vàng trên cỏ xanh",
       "coordinates": [13.195, 109.295],
       "routeWaypointIndex": 5,
       "image": "images/bai-xep.jpg",
       "imageCredit": "Ảnh: Wikimedia",
-      "color": "#38BDF8",
+      "color": "#34D399",
       "camera": {
         "zoom": 14.0,
         "pitch": 62,
         "bearingStart": -12,
-        "bearingEnd": 4
+        "bearingEnd": 1
       }
     },
     {
-      "id": "dam-o-loan",
+      "id": "hon-yen",
       "order": 4,
-      "legBadge": "CHẶNG 3 • TUYẾN BẮC",
-      "name": "Đầm Ô Loan",
-      "shortName": "Đầm Ô Loan",
-      "time": "12:00",
-      "caption": "10:00 Bãi Xép · 12:00 Ăn hải sản Đầm Ô Loan",
-      "coordinates": [13.2786, 109.27],
+      "legBadge": "CHẶNG 4 • TUYẾN BẮC",
+      "name": "Hòn Yến",
+      "shortName": "Hòn Yến",
+      "time": "10:30",
+      "km": 55.0,
+      "caption": "10:30 · Làng chài & rạn san hô",
+      "coordinates": [13.2269, 109.2866],
       "routeWaypointIndex": 7,
-      "image": "images/dam-o-loan.jpg",
-      "imageCredit": "Ảnh: Wikimedia",
-      "color": "#34D399",
+      "image": "images/hon-yen.png",
+      "imageCredit": "Ảnh: Tư liệu du lịch",
+      "color": "#38BDF8",
       "camera": {
-        "zoom": 13.4,
-        "pitch": 60,
-        "bearingStart": 2,
+        "zoom": 14.2,
+        "pitch": 62,
+        "bearingStart": -4,
+        "bearingEnd": 10
+      }
+    },
+    {
+      "id": "cau-an-hai",
+      "order": 5,
+      "legBadge": "CHẶNG 5 • ẨM THỰC Ô LOAN",
+      "name": "Cầu An Hải",
+      "shortName": "Cầu An Hải",
+      "time": "13:00",
+      "km": 64.0,
+      "caption": "13:00 · Ghé Cầu An Hải ăn hải sản",
+      "tip": "(Tip: Đầm Ô Loan không có gì chơi, cứ chạy thẳng ra đây ăn)",
+      "coordinates": [13.2878, 109.2665],
+      "routeWaypointIndex": 9,
+      "image": "images/cau-an-hai.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#F59E0B",
+      "camera": {
+        "zoom": 13.7,
+        "pitch": 61,
+        "bearingStart": 4,
         "bearingEnd": 18
       }
     },
     {
       "id": "ganh-da-dia",
-      "order": 5,
-      "legBadge": "CHẶNG 4 • KỲ QUAN BẮC",
+      "order": 6,
+      "legBadge": "CHẶNG 6 • KỲ QUAN BẮC",
       "name": "Gành Đá Đĩa",
       "shortName": "Gành Đá Đĩa",
-      "time": "15:00",
-      "caption": "15:00 · Kỳ quan đá bazan lục giác",
+      "time": "15:30",
+      "km": 72.5,
+      "caption": "15:30 · Kỳ quan cột đá bazan lục giác",
       "coordinates": [13.3542, 109.2936],
-      "routeWaypointIndex": 9,
+      "routeWaypointIndex": 11,
       "image": "images/ganh-da-dia.jpg",
       "imageCredit": "Ảnh: Wikimedia",
       "color": "#F5C451",
       "camera": {
-        "zoom": 14.1,
+        "zoom": 14.2,
         "pitch": 63,
         "bearingStart": 10,
-        "bearingEnd": 30
+        "bearingEnd": 24
       }
+    }
+  ],
+  "keywords": [
+    {
+      "id": "kw-hook",
+      "startSec": 0.6,
+      "endSec": 3.7,
+      "text": "KHÔNG NGƯỢC ĐƯỜNG",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-stop1",
+      "startSec": 5.4,
+      "endSec": 9.7,
+      "text": "BÌNH MINH ĐẦU TIÊN",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-stop2",
+      "startSec": 11.4,
+      "endSec": 15.7,
+      "text": "BIỂU TƯỢNG TUY HÒA",
+      "variant": "cyan",
+      "animation": "slide"
+    },
+    {
+      "id": "kw-stop3",
+      "startSec": 17.3,
+      "endSec": 20.7,
+      "text": "HOA VÀNG CỎ XANH",
+      "variant": "white-outline",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-stop4",
+      "startSec": 22.3,
+      "endSec": 25.7,
+      "text": "RẠN SAN HÔ LỘ THIÊN",
+      "variant": "cyan",
+      "animation": "slide"
+    },
+    {
+      "id": "kw-stop5a",
+      "startSec": 27.3,
+      "endSec": 29.4,
+      "text": "KHÔNG CÓ GÌ CHƠI",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-stop5b",
+      "startSec": 29.5,
+      "endSec": 31.8,
+      "text": "CHẠY THẲNG CẦU AN HẢI",
+      "variant": "white-outline",
+      "animation": "slide"
+    },
+    {
+      "id": "kw-stop6",
+      "startSec": 33.4,
+      "endSec": 37.7,
+      "text": "ĐÁ BAZAN LỤC GIÁC",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-outro",
+      "startSec": 39.2,
+      "endSec": 43.8,
+      "text": "ĐẢO BÍ ẨN ?",
+      "variant": "red-pulse",
+      "animation": "pop"
     }
   ],
   "audio": {
     "enabled": true,
-    "masterVolume": 0.9,
-    "ambientVolume": 0.22,
+    "masterVolume": 0.92,
+    "ambientVolume": 0.24,
+    "ambientVolumeWithVoiceover": 0.15,
+    "voiceoverPath": "audio/voiceover.mp3",
     "sfx": {
       "whooshDeep": "sfx/whoosh-deep.wav",
       "popSoft": "sfx/pop-soft.wav",

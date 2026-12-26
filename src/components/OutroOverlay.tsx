@@ -1,14 +1,19 @@
 import React from "react";
 import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Bookmark, MessageCircle, Sparkles } from "lucide-react";
+import { HelpCircle } from "lucide-react";
 import type { TravelRouteConfig } from "../types/config";
-import { clamp, TIMELINE } from "../utils/timeline";
+import { clamp, SAFE_ZONES, TIMELINE } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
 
 interface OutroOverlayProps {
   config: TravelRouteConfig;
 }
 
+/**
+ * Outro (38-44s): Positioned strictly in Safe Zone 3 (bottom: 520px, left 48px, width 760px)
+ * so it sits cleanly above the Zone 4 "ĐẢO BÍ ẨN ?" keyword subtitle (bottom: 400px)
+ * while leaving the 3D map & offshore glowing red "?" pin completely unobstructed!
+ */
 export const OutroOverlay: React.FC<OutroOverlayProps> = ({ config }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -20,142 +25,95 @@ export const OutroOverlay: React.FC<OutroOverlayProps> = ({ config }) => {
   const enterSpring = spring({
     frame: localF,
     fps,
-    config: { damping: 14, stiffness: 125, mass: 0.85 },
+    config: { damping: 13, stiffness: 135, mass: 0.82 },
   });
-  const translateY = interpolate(enterSpring, [0, 1], [72, 0]);
+  const translateY = interpolate(enterSpring, [0, 1], [54, 0]);
   const scale = interpolate(enterSpring, [0, 1], [0.92, 1]);
-  const opacity = interpolate(localF, [0, 14], [0, 1], clamp);
+  const opacity = interpolate(localF, [0, 12], [0, 1], clamp);
 
-  const sweepPos = interpolate(localF % 66, [6, 48], [-35, 150], {
+  const sweepPos = interpolate(localF % 64, [6, 46], [-35, 150], {
     ...clamp,
     easing: Easing.inOut(Easing.quad),
   });
-  const glowPulse = 0.76 + 0.24 * Math.sin(localF * 0.15);
 
   return (
     <div
       style={{
         position: "absolute",
-        left: 52,
-        right: 52,
-        bottom: 92,
+        left: SAFE_ZONES.cardLeft,
+        bottom: SAFE_ZONES.cardBottom, // Strictly bottom: 520px (Zone 3)
+        width: SAFE_ZONES.cardMaxWidth, // Right margin = 272px >= 140px
         pointerEvents: "none",
         opacity,
         transform: `translateY(${translateY}px) scale(${scale})`,
-        zIndex: 45,
+        transformOrigin: "0% 100%",
+        zIndex: 44,
       }}
     >
       <div
         style={{
           position: "relative",
           overflow: "hidden",
-          borderRadius: 34,
-          padding: "32px 32px 34px 32px",
+          borderRadius: 30,
+          padding: "24px 28px 26px 28px",
           background:
-            "linear-gradient(155deg, rgba(11, 21, 40, 0.88) 0%, rgba(6, 12, 25, 0.92) 100%)",
-          backdropFilter: "blur(24px) saturate(1.3)",
-          WebkitBackdropFilter: "blur(24px) saturate(1.3)",
-          border: "1.5px solid rgba(245, 196, 81, 0.45)",
+            "linear-gradient(150deg, rgba(24, 14, 24, 0.90) 0%, rgba(9, 15, 28, 0.94) 100%)",
+          border: `2px solid ${config.theme.mysteryRed}CC`,
           boxShadow:
-            "0 30px 72px rgba(0, 0, 0, 0.72), 0 0 46px rgba(245, 196, 81, 0.16)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          textAlign: "center",
+            "0 26px 64px rgba(0, 0, 0, 0.72), 0 0 42px rgba(239, 68, 68, 0.28)",
         }}
       >
-        {/* Eyebrow Badge */}
+        {/* Subtle Specular Sweep */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `linear-gradient(115deg, transparent ${sweepPos - 18}%, rgba(255, 255, 255, 0.12) ${sweepPos}%, transparent ${sweepPos + 18}%)`,
+            pointerEvents: "none",
+          }}
+        />
+
+        {/* Red Mystery Eyebrow Badge */}
         <div
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 9,
-            padding: "8px 20px",
+            gap: 8,
+            padding: "7px 16px",
             borderRadius: 999,
-            background: "rgba(245, 196, 81, 0.14)",
-            border: "1px solid rgba(245, 196, 81, 0.48)",
-            marginBottom: 22,
+            background: "rgba(239, 68, 68, 0.2)",
+            border: "1px solid rgba(252, 165, 165, 0.65)",
+            marginBottom: 14,
           }}
         >
-          <Sparkles size={17} color={config.theme.primaryGold} />
+          <HelpCircle size={17} color="#FCA5A5" strokeWidth={2.5} />
           <span
             style={{
               fontFamily: FONTS.display,
-              fontSize: 17,
+              fontSize: 15,
               fontWeight: 800,
-              letterSpacing: "0.2em",
-              color: config.theme.brightGold,
+              letterSpacing: "0.18em",
+              color: "#FECACA",
             }}
           >
             {config.outro.badge}
           </span>
         </div>
 
-        {/* Glowing Save CTA Banner */}
-        <div
+        {/* Big Viral Engagement Question */}
+        <p
           style={{
-            position: "relative",
-            width: "100%",
-            overflow: "hidden",
-            borderRadius: 999,
-            padding: "24px 32px",
-            background:
-              "linear-gradient(135deg, #FFE69C 0%, #F5C451 50%, #DF9D24 100%)",
-            boxShadow: `0 16px 40px rgba(0, 0, 0, 0.5), 0 0 ${Math.round(38 * glowPulse)}px rgba(245, 196, 81, ${(0.6 * glowPulse).toFixed(2)}), inset 0 2px 1px rgba(255, 255, 255, 0.72)`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 14,
+            margin: 0,
+            fontFamily: FONTS.display,
+            fontSize: 34,
+            fontWeight: 900,
+            lineHeight: 1.28,
+            color: "#FFFFFF",
+            textShadow: "0 4px 16px rgba(0, 0, 0, 0.75)",
           }}
         >
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: `linear-gradient(112deg, transparent ${sweepPos - 18}%, rgba(255, 255, 255, 0.75) ${sweepPos}%, transparent ${sweepPos + 18}%)`,
-              pointerEvents: "none",
-            }}
-          />
-          <Bookmark size={28} color="#09101D" fill="#09101D" strokeWidth={2.2} />
-          <span
-            style={{
-              fontFamily: FONTS.display,
-              fontSize: 31,
-              fontWeight: 900,
-              letterSpacing: "0.03em",
-              color: "#09101D",
-            }}
-          >
-            {config.outro.ctaTitle}
-          </span>
-        </div>
-
-        {/* Engagement Question */}
-        <div
-          style={{
-            marginTop: 24,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 12,
-            padding: "12px 24px",
-            borderRadius: 18,
-            background: "rgba(255, 255, 255, 0.06)",
-            border: "1px solid rgba(255, 255, 255, 0.14)",
-          }}
-        >
-          <MessageCircle size={24} color={config.theme.accentCyan} strokeWidth={2.2} />
-          <span
-            style={{
-              fontFamily: FONTS.body,
-              fontSize: 26,
-              fontWeight: 600,
-              color: "#F8FAFC",
-              lineHeight: 1.3,
-            }}
-          >
-            {config.outro.question}
-          </span>
-        </div>
+          {config.outro.question}
+        </p>
       </div>
     </div>
   );

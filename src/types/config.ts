@@ -17,13 +17,34 @@ export interface RouteStopConfig {
   name: string;
   shortName: string;
   time: string;
+  km: number;
   caption: string;
+  tip?: string;
   coordinates: LatLngTuple;
   routeWaypointIndex: number;
   image: string;
   imageCredit: string;
   color: string;
   camera: StopCameraConfig;
+}
+
+export type KeywordVariant = "amber" | "cyan" | "white-outline" | "red-pulse";
+export type KeywordAnimation = "pop" | "slide";
+
+export interface KeywordSubtitleItem {
+  id: string;
+  startSec: number;
+  endSec: number;
+  text: string;
+  variant: KeywordVariant;
+  animation: KeywordAnimation;
+}
+
+export interface MysteryPinConfig {
+  coordinates: LatLngTuple;
+  anchorFrom: LatLngTuple;
+  symbol: string;
+  label: string;
 }
 
 export interface TravelRouteConfig {
@@ -46,15 +67,17 @@ export interface TravelRouteConfig {
   };
   outro: {
     badge: string;
-    ctaTitle: string;
     question: string;
+    mysteryPin: MysteryPinConfig;
   };
   theme: {
     primaryGold: string;
+    amberGold: string;
     brightGold: string;
     accentCyan: string;
     accentEmerald: string;
     accentCoral: string;
+    mysteryRed: string;
     darkBg: string;
   };
   map: {
@@ -70,10 +93,13 @@ export interface TravelRouteConfig {
   };
   routeWaypoints: LatLngTuple[];
   stops: RouteStopConfig[];
+  keywords: KeywordSubtitleItem[];
   audio: {
     enabled: boolean;
     masterVolume: number;
     ambientVolume: number;
+    ambientVolumeWithVoiceover: number;
+    voiceoverPath: string;
     sfx: {
       whooshDeep: string;
       popSoft: string;

@@ -1,13 +1,14 @@
 {
   "name": "real-estate-3d-remotion",
-  "version": "2.0.0",
-  "description": "V2: Phu Yen South-to-North 3D Travel Route Video (9:16, 1080x1920, 30fps, 42s) with Remotion, MapLibre GL JS, AWS 3D Terrain & Wikimedia real photography",
+  "version": "2.5.0",
+  "description": "V2.5: Phu Yen 1-Axis South-to-North 3D Travel Route (9:16, 1080x1920, 30fps, 44s) with Safe Zones, AWS 3D Terrain, GPS Motorcycle, Km Counter, Keyword Subtitles & ElevenLabs Voiceover Support",
   "scripts": {
     "dev": "remotion studio",
     "studio": "remotion studio",
-    "render": "remotion render src/index.ts PhuYenTravelRouteV2 out/lo-trinh-phu-yen-v2.mp4 --gl=swangle --concurrency=4",
-    "render:gpu": "remotion render src/index.ts PhuYenTravelRouteV2 out/lo-trinh-phu-yen-v2.mp4 --gl=angle --concurrency=4",
-    "still": "remotion still src/index.ts PhuYenTravelRouteV2 out/preview-v2.png --gl=swangle",
+    "render": "remotion render src/index.ts PhuYenTravelRouteV25 out/lo-trinh-phu-yen-v25.mp4 --gl=swangle --concurrency=4 --codec=h264 --pixel-format=yuv420p --crf=20",
+    "render:colab": "remotion render src/index.ts PhuYenTravelRouteV25 out/lo-trinh-phu-yen-v25.mp4 --gl=angle-egl --concurrency=4 --codec=h264 --pixel-format=yuv420p --crf=18",
+    "render:gpu": "remotion render src/index.ts PhuYenTravelRouteV25 out/lo-trinh-phu-yen-v25.mp4 --gl=angle --concurrency=4 --codec=h264 --pixel-format=yuv420p --crf=18",
+    "still": "remotion still src/index.ts PhuYenTravelRouteV25 out/preview-v25.png --gl=swangle",
     "fetch-images": "node scripts/fetch-wikimedia-images.mjs",
     "generate-sfx": "node scripts/generate-sfx.mjs",
     "typecheck": "tsc --noEmit"

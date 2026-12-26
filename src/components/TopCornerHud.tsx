@@ -1,53 +1,127 @@
 import React from "react";
-import { Compass, Globe2 } from "lucide-react";
+import { Compass, Gauge, Globe2 } from "lucide-react";
 import type { TravelRouteConfig } from "../types/config";
+import { SAFE_ZONES } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
 
 interface TopCornerHudProps {
   config: TravelRouteConfig;
+  distanceKm: number;
+  isMoving: boolean;
 }
 
-export const TopCornerHud: React.FC<TopCornerHudProps> = ({ config }) => {
+function formatKm(km: number): string {
+  const fixed = Math.max(0, km).toFixed(1);
+  return km < 10 ? `0${fixed} km` : `${fixed} km`;
+}
+
+export const TopCornerHud: React.FC<TopCornerHudProps> = ({
+  config,
+  distanceKm,
+  isMoving,
+}) => {
   return (
     <div
       style={{
         position: "absolute",
-        top: 66,
+        top: SAFE_ZONES.topHudY, // Strictly top: 160px (Safe Zone 1)
         left: 48,
         right: 48,
         display: "flex",
         justifyContent: "space-between",
-        alignItems: "center",
+        alignItems: "flex-start",
         pointerEvents: "none",
         zIndex: 50,
       }}
     >
-      {/* Top-Left Fixed Badge: LỘ TRÌNH PHÚ YÊN */}
+      {/* Top-Left Column: LỘ TRÌNH PHÚ YÊN + Live Km Counter directly underneath */}
       <div
         style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "12px 22px",
-          borderRadius: 999,
-          background: "rgba(8, 16, 32, 0.82)",
-          border: "1px solid rgba(245, 196, 81, 0.45)",
-          boxShadow:
-            "0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          gap: 12,
         }}
       >
-        <Compass size={19} color={config.theme.primaryGold} strokeWidth={2.4} />
-        <span
+        <div
           style={{
-            fontFamily: FONTS.display,
-            fontSize: 18,
-            fontWeight: 800,
-            letterSpacing: "0.18em",
-            color: "#F8FAFC",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "12px 22px",
+            borderRadius: 999,
+            background: "rgba(8, 16, 32, 0.84)",
+            border: "1.5px solid rgba(245, 196, 81, 0.48)",
+            boxShadow:
+              "0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
           }}
         >
-          {config.chrome.topLeftLabel}
-        </span>
+          <Compass
+            size={19}
+            color={config.theme.primaryGold}
+            strokeWidth={2.4}
+          />
+          <span
+            style={{
+              fontFamily: FONTS.display,
+              fontSize: 18,
+              fontWeight: 800,
+              letterSpacing: "0.18em",
+              color: "#F8FAFC",
+            }}
+          >
+            {config.chrome.topLeftLabel}
+          </span>
+        </div>
+
+        {/* Live Synchronized Odometer / Distance Counter (00.0 km -> 72.5 km) */}
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "10px 20px",
+            borderRadius: 999,
+            background: "rgba(8, 18, 36, 0.84)",
+            border: isMoving
+              ? `1.5px solid ${config.theme.accentCyan}`
+              : "1.5px solid rgba(56, 189, 248, 0.38)",
+            boxShadow: isMoving
+              ? `0 8px 26px rgba(0, 0, 0, 0.46), 0 0 22px ${config.theme.accentCyan}55`
+              : "0 8px 22px rgba(0, 0, 0, 0.4)",
+          }}
+        >
+          <Gauge
+            size={19}
+            color={isMoving ? config.theme.accentCyan : config.theme.brightGold}
+            strokeWidth={2.4}
+          />
+          <span
+            style={{
+              fontFamily: FONTS.display,
+              fontSize: 23,
+              fontWeight: 900,
+              letterSpacing: "0.06em",
+              color: "#FFFFFF",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {formatKm(distanceKm)}
+          </span>
+          <div
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              backgroundColor: isMoving
+                ? config.theme.accentEmerald
+                : config.theme.primaryGold,
+              boxShadow: `0 0 10px ${
+                isMoving ? config.theme.accentEmerald : config.theme.primaryGold
+              }`,
+            }}
+          />
+        </div>
       </div>
 
       {/* Top-Right Fixed Badge: Bản đồ vệ tinh 3D */}
@@ -58,10 +132,10 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({ config }) => {
           gap: 9,
           padding: "12px 20px",
           borderRadius: 999,
-          background: "rgba(8, 16, 32, 0.80)",
-          border: "1px solid rgba(56, 189, 248, 0.40)",
+          background: "rgba(8, 16, 32, 0.82)",
+          border: "1.5px solid rgba(56, 189, 248, 0.42)",
           boxShadow:
-            "0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+            "0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16)",
         }}
       >
         <Globe2 size={18} color={config.theme.accentCyan} strokeWidth={2.3} />

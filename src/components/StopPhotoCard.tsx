@@ -8,15 +8,21 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { Clock } from "lucide-react";
+import { Clock, Sparkles } from "lucide-react";
 import type { TravelRouteConfig } from "../types/config";
-import { clamp, TIMELINE } from "../utils/timeline";
+import { clamp, SAFE_ZONES, TIMELINE } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
 
 interface StopPhotoCardProps {
   config: TravelRouteConfig;
 }
 
+/**
+ * Zone 3 (Anti-Overlap Safe Area):
+ * - bottom: 520px (sits strictly between y ≈ 1005px and y = 1400px)
+ * - left: 48px, width: 760px (leaves 272px right margin >= 140px for Reels/TikTok buttons)
+ * - Never intrudes into Zone 2 map window (top 320..980px) or Zone 4 subtitle (bottom 400px).
+ */
 export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -25,11 +31,10 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
     <div
       style={{
         position: "absolute",
-        left: 52,
-        right: 52,
-        bottom: 84,
-        height: 675,
-        perspective: 1500,
+        left: SAFE_ZONES.cardLeft,
+        bottom: SAFE_ZONES.cardBottom, // Strictly bottom: 520px
+        width: SAFE_ZONES.cardMaxWidth, // Strictly <= 760px (right margin = 272px >= 140px)
+        perspective: 1400,
         pointerEvents: "none",
         zIndex: 35,
       }}
@@ -37,89 +42,94 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
       {config.stops.map((stop, idx) => {
         const sched = TIMELINE.stops[idx];
         const localIn = frame - sched.cardInFrame;
-        if (localIn < -6 || frame > sched.cardOutFrame + 18) {
+        if (localIn < -4 || frame > sched.cardOutFrame + 16) {
           return null;
         }
 
         const enterSpring = spring({
           frame: Math.max(0, localIn),
           fps,
-          config: { damping: 14, stiffness: 135, mass: 0.82 },
+          config: { damping: 14, stiffness: 140, mass: 0.8 },
         });
 
         const exitProgress = interpolate(
           frame,
-          [sched.cardOutFrame, sched.cardOutFrame + 14],
+          [sched.cardOutFrame, sched.cardOutFrame + 12],
           [0, 1],
           { ...clamp, easing: Easing.bezier(0.4, 0, 0.2, 1) }
         );
 
-        const translateY =
-          interpolate(enterSpring, [0, 1], [110, 0]) + exitProgress * 70;
+        const translateX =
+          interpolate(enterSpring, [0, 1], [-86, 0]) - exitProgress * 64;
         const scale =
-          interpolate(enterSpring, [0, 1], [0.9, 1]) * (1 - exitProgress * 0.08);
-        const rotateX =
-          interpolate(enterSpring, [0, 1], [10, 2.2]) - exitProgress * 6;
-        const rotateY = Math.sin((localIn / 30) * 1.05) * 2.2;
-
+          interpolate(enterSpring, [0, 1], [0.92, 1]) * (1 - exitProgress * 0.06);
+        const rotateY =
+          interpolate(enterSpring, [0, 1], [-8, 1.8]) - exitProgress * 4;
         const opacity =
-          interpolate(localIn, [0, 10], [0, 1], clamp) * (1 - exitProgress);
+          interpolate(localIn, [0, 9], [0, 1], clamp) * (1 - exitProgress);
 
-        // Diagonal specular light sweep along the glass border & surface
-        const sheenPos = interpolate(localIn, [8, 56], [-40, 165], {
+        // Diagonal specular light sweep across the glass bezel
+        const sheenPos = interpolate(localIn, [6, 50], [-40, 165], {
           ...clamp,
           easing: Easing.inOut(Easing.quad),
         });
 
-        // Gentle Ken Burns zoom on the authentic Wikimedia photo
-        const visibleDur = Math.max(30, sched.cardOutFrame - sched.cardInFrame);
-        const imgScale = interpolate(localIn, [0, visibleDur], [1.01, 1.09], clamp);
+        // Anti-static micro-motion: smooth 5% Ken Burns zoom on the real photograph
+        const visibleDur = Math.max(24, sched.cardOutFrame - sched.cardInFrame);
+        const imgScale = interpolate(
+          localIn,
+          [0, visibleDur],
+          [1.0, 1.05],
+          clamp
+        );
+
+        const photoHeight = stop.tip ? 216 : 244;
 
         return (
           <div
             key={stop.id}
             style={{
               position: "absolute",
-              inset: 0,
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
+              left: 0,
+              right: 0,
+              bottom: 0,
               opacity,
-              transform: `translateY(${translateY}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`,
+              transform: `translateX(${translateX}px) rotateY(${rotateY}deg) scale(${scale})`,
+              transformOrigin: "0% 100%",
               transformStyle: "preserve-3d",
             }}
           >
-            {/* Glowing Frosted Glass Outer Bezel with Animated Border Light Sweep */}
+            {/* Glowing Frosted Glass Bezel */}
             <div
               style={{
                 width: "100%",
                 padding: 2.5,
-                borderRadius: 36,
-                background: `linear-gradient(125deg, rgba(255, 255, 255, 0.34) 0%, ${stop.color}55 ${Math.max(0, sheenPos - 22)}%, rgba(255, 250, 232, 0.96) ${sheenPos}%, ${stop.color}66 ${sheenPos + 14}%, rgba(255, 255, 255, 0.14) 100%)`,
-                boxShadow: `0 32px 76px rgba(0, 0, 0, 0.68), 0 0 42px ${stop.color}24`,
+                borderRadius: 30,
+                background: `linear-gradient(125deg, rgba(255, 255, 255, 0.36) 0%, ${stop.color}66 ${Math.max(0, sheenPos - 20)}%, rgba(255, 250, 232, 0.96) ${sheenPos}%, ${stop.color}66 ${sheenPos + 14}%, rgba(255, 255, 255, 0.14) 100%)`,
+                boxShadow: `0 24px 58px rgba(0, 0, 0, 0.68), 0 0 34px ${stop.color}28`,
               }}
             >
-              {/* Frosted Glass Card Container */}
+              {/* Frosted Glass Card Surface */}
               <div
                 style={{
                   position: "relative",
                   overflow: "hidden",
-                  borderRadius: 33.5,
+                  borderRadius: 27.5,
                   background:
-                    "linear-gradient(155deg, rgba(13, 24, 44, 0.86) 0%, rgba(7, 13, 26, 0.92) 100%)",
-                  padding: 18,
+                    "linear-gradient(155deg, rgba(13, 24, 44, 0.88) 0%, rgba(7, 13, 26, 0.94) 100%)",
+                  padding: 14,
                   boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.22)",
                 }}
               >
-                {/* Real Wikimedia Photograph Viewport */}
+                {/* Real Photograph Viewport with 5% Ken Burns Zoom */}
                 <div
                   style={{
                     position: "relative",
                     width: "100%",
-                    height: 446,
-                    borderRadius: 24,
+                    height: photoHeight,
+                    borderRadius: 20,
                     overflow: "hidden",
-                    border: "1px solid rgba(255, 255, 255, 0.16)",
+                    border: "1px solid rgba(255, 255, 255, 0.18)",
                   }}
                 >
                   <Img
@@ -128,17 +138,17 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
                       width: "100%",
                       height: "100%",
                       objectFit: "cover",
-                      transform: `scale(${imgScale})`,
+                      transform: `scale(${imgScale.toFixed(4)})`,
                     }}
                   />
 
-                  {/* Subtle Photo Bottom Scrim for Credit Legibility */}
+                  {/* Subtle Photo Bottom Scrim */}
                   <div
                     style={{
                       position: "absolute",
                       inset: 0,
                       background:
-                        "linear-gradient(180deg, rgba(6, 12, 24, 0.12) 0%, rgba(6, 12, 24, 0) 52%, rgba(6, 12, 24, 0.62) 100%)",
+                        "linear-gradient(180deg, rgba(6, 12, 24, 0.14) 0%, rgba(6, 12, 24, 0) 52%, rgba(6, 12, 24, 0.66) 100%)",
                     }}
                   />
 
@@ -146,16 +156,16 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
                   <div
                     style={{
                       position: "absolute",
-                      top: 18,
-                      left: 18,
-                      padding: "8px 18px",
+                      top: 12,
+                      left: 12,
+                      padding: "6px 14px",
                       borderRadius: 999,
-                      background: "rgba(8, 16, 32, 0.78)",
+                      background: "rgba(8, 16, 32, 0.82)",
                       border: `1px solid ${stop.color}AA`,
                       fontFamily: FONTS.display,
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: 800,
-                      letterSpacing: "0.16em",
+                      letterSpacing: "0.14em",
                       color: stop.color,
                     }}
                   >
@@ -166,65 +176,63 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
                   <div
                     style={{
                       position: "absolute",
-                      top: 18,
-                      right: 18,
+                      top: 12,
+                      right: 12,
                       display: "inline-flex",
                       alignItems: "center",
-                      gap: 7,
-                      padding: "8px 16px",
+                      gap: 6,
+                      padding: "6px 14px",
                       borderRadius: 999,
-                      background: "rgba(8, 16, 32, 0.78)",
+                      background: "rgba(8, 16, 32, 0.82)",
                       border: "1px solid rgba(255, 255, 255, 0.24)",
                       fontFamily: FONTS.display,
-                      fontSize: 17,
+                      fontSize: 15,
                       fontWeight: 800,
                       color: "#FFFFFF",
                     }}
                   >
-                    <Clock size={16} color={stop.color} strokeWidth={2.5} />
+                    <Clock size={14} color={stop.color} strokeWidth={2.5} />
                     {stop.time}
                   </div>
 
-                  {/* Bottom-Right Small Source Attribution: Ảnh: Wikimedia */}
+                  {/* Bottom-Right Photo Attribution */}
                   <div
                     style={{
                       position: "absolute",
-                      bottom: 14,
-                      right: 16,
-                      padding: "5px 13px",
+                      bottom: 10,
+                      right: 12,
+                      padding: "4px 11px",
                       borderRadius: 999,
-                      background: "rgba(6, 12, 24, 0.72)",
-                      border: "1px solid rgba(255, 255, 255, 0.18)",
+                      background: "rgba(6, 12, 24, 0.74)",
+                      border: "1px solid rgba(255, 255, 255, 0.16)",
                       fontFamily: FONTS.body,
-                      fontSize: 15,
+                      fontSize: 13,
                       fontWeight: 500,
                       color: "rgba(226, 232, 240, 0.9)",
-                      letterSpacing: "0.02em",
                     }}
                   >
                     {stop.imageCredit}
                   </div>
                 </div>
 
-                {/* Editorial Stop Title & Schedule Caption */}
-                <div style={{ padding: "20px 14px 10px 14px" }}>
+                {/* Place Name + Caption + Highlighted Local Tip (for Cầu An Hải) */}
+                <div style={{ padding: "14px 8px 4px 8px" }}>
                   <div
                     style={{
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      gap: 14,
+                      gap: 12,
                     }}
                   >
                     <h2
                       style={{
                         margin: 0,
                         fontFamily: FONTS.display,
-                        fontSize: 38,
+                        fontSize: 31,
                         fontWeight: 800,
                         color: "#FFFFFF",
                         lineHeight: 1.15,
-                        letterSpacing: "0.01em",
                       }}
                     >
                       {stop.name}
@@ -233,38 +241,70 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
                     <span
                       style={{
                         fontFamily: FONTS.display,
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: 800,
                         color: stop.color,
-                        letterSpacing: "0.1em",
+                        letterSpacing: "0.08em",
                         flexShrink: 0,
                       }}
                     >
-                      0{stop.order} / 05
+                      0{stop.order} / 0{config.stops.length}
                     </span>
                   </div>
 
                   <p
                     style={{
-                      margin: "10px 0 0 0",
+                      margin: "7px 0 0 0",
                       fontFamily: FONTS.body,
-                      fontSize: 26,
+                      fontSize: 22,
                       fontWeight: 600,
                       color: config.theme.brightGold,
-                      lineHeight: 1.35,
+                      lineHeight: 1.3,
                     }}
                   >
                     {stop.caption}
                   </p>
+
+                  {stop.tip ? (
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: "9px 14px",
+                        borderRadius: 14,
+                        background: "rgba(245, 158, 11, 0.16)",
+                        border: "1px solid rgba(245, 158, 11, 0.58)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <Sparkles
+                        size={16}
+                        color={config.theme.primaryGold}
+                        style={{ flexShrink: 0 }}
+                      />
+                      <span
+                        style={{
+                          fontFamily: FONTS.body,
+                          fontSize: 18,
+                          fontWeight: 700,
+                          color: "#FEF3C7",
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        {stop.tip}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
 
-                {/* Soft Diagonal Glass Glare Sweep */}
+                {/* Specular Glass Glare Sweep */}
                 <div
                   style={{
                     position: "absolute",
                     inset: 0,
                     pointerEvents: "none",
-                    background: `linear-gradient(118deg, transparent ${sheenPos - 15}%, rgba(255, 255, 255, 0.16) ${sheenPos}%, transparent ${sheenPos + 15}%)`,
+                    background: `linear-gradient(118deg, transparent ${sheenPos - 15}%, rgba(255, 255, 255, 0.15) ${sheenPos}%, transparent ${sheenPos + 15}%)`,
                   }}
                 />
               </div>

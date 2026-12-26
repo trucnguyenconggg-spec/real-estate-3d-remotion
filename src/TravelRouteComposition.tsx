@@ -6,6 +6,7 @@ import { TopCornerHud } from "./components/TopCornerHud";
 import { RouteAndPinsLayer } from "./components/RouteAndPinsLayer";
 import { HookOverlay } from "./components/HookOverlay";
 import { StopPhotoCard } from "./components/StopPhotoCard";
+import { KeywordSubtitle } from "./components/KeywordSubtitle";
 import { OutroOverlay } from "./components/OutroOverlay";
 import { AudioLayer } from "./components/AudioLayer";
 import { clamp } from "./utils/timeline";
@@ -18,7 +19,7 @@ export const TravelRouteComposition: React.FC<TravelRouteCompositionProps> = ({
   config,
 }) => {
   const frame = useCurrentFrame();
-  const introFade = interpolate(frame, [0, 14], [1, 0], clamp);
+  const introFade = interpolate(frame, [0, 12], [1, 0], clamp);
 
   return (
     <AbsoluteFill
@@ -27,26 +28,29 @@ export const TravelRouteComposition: React.FC<TravelRouteCompositionProps> = ({
         overflow: "hidden",
       }}
     >
-      {/* Layer 1: Live 3D MapLibre GL JS (Esri World Imagery + AWS Terrarium 3D Terrain) + Glowing South->North Route + Pins/Radar */}
+      {/* Zone 1 + Zone 2: Live 3D MapLibre GL JS (AWS Terrain) + Glowing 2-Layer Route + GPS Motorcycle + 6 Pins + Top HUD/Km Counter */}
       <MapScene3D config={config}>
         {(projection) => (
-          <RouteAndPinsLayer config={config} projection={projection} />
+          <>
+            <RouteAndPinsLayer config={config} projection={projection} />
+            <TopCornerHud
+              config={config}
+              distanceKm={projection.distanceKm}
+              isMoving={projection.isMoving}
+            />
+          </>
         )}
       </MapScene3D>
 
-      {/* Layer 2: Fixed Top-Corner HUD Pills (Left: LỘ TRÌNH PHÚ YÊN, Right: Bản đồ vệ tinh 3D) */}
-      <TopCornerHud config={config} />
-
-      {/* Layer 3: Hook Title (0-5s) */}
+      {/* Zone 3 (bottom: 520px, left-aligned max 760px): Hook / 6 Stop Photo Cards / Outro Mystery Question */}
       <HookOverlay config={config} />
-
-      {/* Layer 4: 5 Frosted Glass Wikimedia Photo Cards (5-37s) */}
       <StopPhotoCard config={config} />
-
-      {/* Layer 5: Outro Save CTA & Engagement Question (37-42s) */}
       <OutroOverlay config={config} />
 
-      {/* Smooth Cinematic Opening Curtain (NO bottom progress bar!) */}
+      {/* Zone 4 (bottom: 400px, cleanly below Zone 3): Dynamic Keyword Subtitles */}
+      <KeywordSubtitle config={config} />
+
+      {/* Smooth Cinematic Opening Curtain (No bottom progress bar) */}
       {introFade > 0.005 ? (
         <div
           style={{
@@ -60,7 +64,7 @@ export const TravelRouteComposition: React.FC<TravelRouteCompositionProps> = ({
         />
       ) : null}
 
-      {/* Layer 6: Refined V2 SFX & Coastal Ambient Pad */}
+      {/* ElevenLabs Voiceover (auto-detect) + Auto-Ducking Ambient + Refined SFX */}
       <AudioLayer config={config} />
     </AbsoluteFill>
   );

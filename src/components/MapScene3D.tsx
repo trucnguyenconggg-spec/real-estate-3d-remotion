@@ -19,20 +19,13 @@ import type {
 } from "../types/config";
 import {
   computeCameraState,
-  computeRouteProgress,
+  computeRouteSyncState,
   latLngToLngLat,
   sampleCoastalSpline,
 } from "../utils/timeline";
 
 // Point MapLibre GL JS to the self-contained worker served from public/
 setWorkerUrl(staticFile("maplibre-gl-worker.mjs"));
-
-/**
- * Render the 3D AWS Terrain WebGL2 map at 540x960 (exact 9:16) and upscale 2x cleanly,
- * while keeping all SVG routes, pins, radar waves, typography, and Wikimedia photos
- * at full native 1080x1920 resolution. Reduces CPU SwiftShader 3D terrain FBO cost by ~8x!
- */
-const MAP_SCALE = 2;
 
 export interface ScreenPoint {
   x: number;
@@ -46,8 +39,13 @@ export interface ProjectedStop {
 
 export interface MapProjectionSnapshot {
   routePoints: ScreenPoint[];
+  dashedRanges: Array<[number, number]>;
   routeProgress: number;
+  distanceKm: number;
+  isMoving: boolean;
   stops: ProjectedStop[];
+  mysteryPinPoint: ScreenPoint;
+  mysteryAnchorPoint: ScreenPoint;
   pitch: number;
   bearing: number;
   zoom: number;
@@ -77,7 +75,7 @@ function buildTerrainSatelliteStyle(
         tiles: [config.map.terrain.tileUrl],
         encoding: config.map.terrain.encoding,
         tileSize: 256,
-        maxzoom: 12,
+        maxzoom: 13,
       },
     },
     terrain: {
@@ -112,26 +110,39 @@ function projectRouteAndStops(
   map: MapLibreMap,
   config: TravelRouteConfig,
   splinePoints: LngLatTuple[],
-  routeProgress: number,
+  dashedRanges: Array<[number, number]>,
+  sync: { routeProgress: number; distanceKm: number; isMoving: boolean },
   camera: { pitch: number; bearing: number; zoom: number }
 ): MapProjectionSnapshot {
   const routePoints: ScreenPoint[] = splinePoints.map((coord) => {
     const pt = map.project(coord);
-    return { x: pt.x * MAP_SCALE, y: pt.y * MAP_SCALE };
+    return { x: pt.x, y: pt.y };
   });
 
   const stops: ProjectedStop[] = config.stops.map((stop) => {
     const pt = map.project(latLngToLngLat(stop.coordinates));
     return {
       stop,
-      point: { x: pt.x * MAP_SCALE, y: pt.y * MAP_SCALE },
+      point: { x: pt.x, y: pt.y },
     };
   });
 
+  const mysteryPt = map.project(
+    latLngToLngLat(config.outro.mysteryPin.coordinates)
+  );
+  const anchorPt = map.project(
+    latLngToLngLat(config.outro.mysteryPin.anchorFrom)
+  );
+
   return {
     routePoints,
-    routeProgress,
+    dashedRanges,
+    routeProgress: sync.routeProgress,
+    distanceKm: sync.distanceKm,
+    isMoving: sync.isMoving,
     stops,
+    mysteryPinPoint: { x: mysteryPt.x, y: mysteryPt.y },
+    mysteryAnchorPoint: { x: anchorPt.x, y: anchorPt.y },
     pitch: camera.pitch,
     bearing: camera.bearing,
     zoom: camera.zoom,
@@ -150,25 +161,36 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
   const initHandleRef = useRef<number | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
-  const { points: splinePoints, waypointT } = useMemo(
-    () => sampleCoastalSpline(config.routeWaypoints, 8),
-    [config.routeWaypoints]
+  const stopWaypointIndices = useMemo(
+    () => config.stops.map((s) => s.routeWaypointIndex),
+    [config.stops]
+  );
+
+  const {
+    points: splinePoints,
+    waypointT,
+    dashedRanges,
+  } = useMemo(
+    () => sampleCoastalSpline(config.routeWaypoints, stopWaypointIndices, 10),
+    [config.routeWaypoints, stopWaypointIndices]
   );
 
   const [projection, setProjection] = useState<MapProjectionSnapshot>({
     routePoints: [],
+    dashedRanges: [],
     routeProgress: 0,
+    distanceKm: 0,
+    isMoving: false,
     stops: [],
+    mysteryPinPoint: { x: 640, y: 600 },
+    mysteryAnchorPoint: { x: 480, y: 600 },
     pitch: 54,
     bearing: -16,
     zoom: 10,
     ready: false,
   });
 
-  const mapWidth = Math.round(config.video.width / MAP_SCALE);
-  const mapHeight = Math.round(config.video.height / MAP_SCALE);
-
-  // 1. Initialize MapLibre GL JS with Esri Satellite + AWS 3D Terrarium Terrain
+  // 1. Initialize native 1080x1920 MapLibre GL JS + AWS 3D Terrain (ideal for Colab GPU)
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -190,7 +212,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
       container: containerRef.current,
       style: buildTerrainSatelliteStyle(config),
       center: mountCam.center,
-      zoom: mountCam.zoom - Math.log2(MAP_SCALE),
+      zoom: mountCam.zoom,
       pitch: mountCam.pitch,
       bearing: mountCam.bearing,
       maxPitch: 75,
@@ -200,14 +222,14 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
       pixelRatio: 1,
       canvasContextAttributes: {
         preserveDrawingBuffer: true,
-        antialias: false,
+        antialias: true,
         powerPreference: "high-performance",
       },
     });
 
     map.setPadding({
-      top: 110 / MAP_SCALE,
-      bottom: mountCam.paddingBottom / MAP_SCALE,
+      top: mountCam.paddingTop,
+      bottom: mountCam.paddingBottom,
       left: 0,
       right: 0,
     });
@@ -219,21 +241,21 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
       isLoadedRef.current = true;
       const curFrame = frameRef.current;
       const cam = computeCameraState(curFrame, config, splinePoints, waypointT);
-      const rProg = computeRouteProgress(curFrame, config, waypointT);
+      const sync = computeRouteSyncState(curFrame, config, waypointT);
       map.jumpTo({
         center: cam.center,
-        zoom: cam.zoom - Math.log2(MAP_SCALE),
+        zoom: cam.zoom,
         pitch: cam.pitch,
         bearing: cam.bearing,
         padding: {
-          top: 110 / MAP_SCALE,
-          bottom: cam.paddingBottom / MAP_SCALE,
+          top: cam.paddingTop,
+          bottom: cam.paddingBottom,
           left: 0,
           right: 0,
         },
       });
       setProjection(
-        projectRouteAndStops(map, config, splinePoints, rProg, cam)
+        projectRouteAndStops(map, config, splinePoints, dashedRanges, sync, cam)
       );
       setMapReady(true);
 
@@ -269,15 +291,15 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
       isLoadedRef.current = false;
       setMapReady(false);
     };
-  }, [config, splinePoints, waypointT]);
+  }, [config, splinePoints, waypointT, dashedRanges]);
 
-  // 2. Frame-accurate deterministic camera + route/stop projections
+  // 2. Frame-accurate deterministic camera + route/motorcycle/stop/mysteryPin projections
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
     const cam = computeCameraState(frame, config, splinePoints, waypointT);
-    const rProg = computeRouteProgress(frame, config, waypointT);
+    const sync = computeRouteSyncState(frame, config, waypointT);
 
     const { isRendering } = getRemotionEnvironment();
     let frameHandle: number | null = null;
@@ -308,25 +330,27 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
 
     map.jumpTo({
       center: cam.center,
-      zoom: cam.zoom - Math.log2(MAP_SCALE),
+      zoom: cam.zoom,
       pitch: cam.pitch,
       bearing: cam.bearing,
       padding: {
-        top: 110 / MAP_SCALE,
-        bottom: cam.paddingBottom / MAP_SCALE,
+        top: cam.paddingTop,
+        bottom: cam.paddingBottom,
         left: 0,
         right: 0,
       },
     });
 
-    setProjection(projectRouteAndStops(map, config, splinePoints, rProg, cam));
+    setProjection(
+      projectRouteAndStops(map, config, splinePoints, dashedRanges, sync, cam)
+    );
 
     if (isRendering) {
       return () => {
         done();
       };
     }
-  }, [frame, config, mapReady, splinePoints, waypointT]);
+  }, [frame, config, mapReady, splinePoints, waypointT, dashedRanges]);
 
   return (
     <div
@@ -339,17 +363,14 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
         backgroundColor: config.theme.darkBg,
       }}
     >
-      {/* MapLibre GL JS WebGL2 3D Terrain Canvas (540x960 scaled cleanly 2x to 1080x1920) */}
+      {/* Full Native 1080x1920 MapLibre GL JS WebGL2 3D Terrain Canvas */}
       <div
         ref={containerRef}
         style={{
           position: "absolute",
-          top: 0,
-          left: 0,
-          width: mapWidth,
-          height: mapHeight,
-          transform: `scale(${MAP_SCALE})`,
-          transformOrigin: "0 0",
+          inset: 0,
+          width: "100%",
+          height: "100%",
         }}
       />
 
@@ -360,7 +381,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
           inset: 0,
           pointerEvents: "none",
           background:
-            "linear-gradient(180deg, rgba(6, 15, 34, 0.68) 0%, rgba(10, 24, 48, 0.16) 20%, rgba(5, 12, 26, 0.0) 48%, rgba(5, 12, 26, 0.24) 76%, rgba(4, 9, 20, 0.78) 100%)",
+            "linear-gradient(180deg, rgba(6, 14, 30, 0.72) 0%, rgba(8, 18, 38, 0.22) 18%, rgba(5, 12, 26, 0.0) 44%, rgba(5, 12, 26, 0.14) 64%, rgba(4, 9, 20, 0.84) 100%)",
         }}
       />
 

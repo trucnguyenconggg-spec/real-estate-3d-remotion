@@ -201,9 +201,9 @@ function generateChimeWarm() {
   writeStereoWav("chime-warm.wav", left, right);
 }
 
-// 4. Whisper-Soft 43s Warm Coastal Ambient Pad
+// 4. Whisper-Soft 45s Warm Coastal Ambient Pad
 function generateAmbientOcean() {
-  const duration = 43.0;
+  const duration = 45.0;
   const n = Math.floor(SAMPLE_RATE * duration);
   const left = new Float32Array(n);
   const right = new Float32Array(n);

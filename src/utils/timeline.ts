@@ -8,13 +8,15 @@ import type {
 export const FPS = 30;
 
 /**
- * V2 Master Timeline (42s = 1260 frames @ 30fps)
- * - Hook    (0-5s)  : frames 0    - 150
- * - Chặng 1 (5-13s) : frames 150  - 390  (Mũi Điện)
- * - Chặng 2 (13-20s): frames 390  - 600  (Tháp Nghinh Phong)
- * - Chặng 3 (20-29s): frames 600  - 870  (Bãi Xép 600-735 + Đầm Ô Loan 735-870)
- * - Chặng 4 (29-37s): frames 870  - 1110 (Gành Đá Đĩa)
- * - Outro   (37-42s): frames 1110 - 1260 (Overview 5 stops + Save CTA)
+ * V2.5 Master Timeline (44s = 1320 frames @ 30fps)
+ * - Hook    (0-4s)  : frames 0    - 120
+ * - Chặng 1 (4-10s) : frames 120  - 300  (Mũi Điện, 0.0 km)
+ * - Chặng 2 (10-16s): frames 300  - 480  (Tháp Nghinh Phong, 35.0 km)
+ * - Chặng 3 (16-21s): frames 480  - 630  (Bãi Xép, 48.0 km)
+ * - Chặng 4 (21-26s): frames 630  - 780  (Hòn Yến, 55.0 km)
+ * - Chặng 5 (26-32s): frames 780  - 960  (Cầu An Hải, 64.0 km + Tip Đầm Ô Loan)
+ * - Chặng 6 (32-38s): frames 960  - 1140 (Gành Đá Đĩa, 72.5 km)
+ * - Outro   (38-44s): frames 1140 - 1320 (Toàn tuyến + Ghim đỏ "?" [13.2856, 109.3358])
  */
 export interface StopSchedule {
   id: string;
@@ -27,59 +29,87 @@ export interface StopSchedule {
 
 export const TIMELINE = {
   fps: FPS,
-  totalFrames: 42 * FPS, // 1260
+  totalFrames: 44 * FPS, // 1320
   hook: {
     start: 0,
-    end: 5 * FPS, // 150
+    end: 4 * FPS, // 120
   },
   stops: [
     {
       id: "mui-dien",
-      legStart: 150, // 5.0s
-      arriveFrame: 212, // 7.07s
-      cardInFrame: 222, // 7.4s
-      cardOutFrame: 374, // 12.47s
-      legEnd: 390, // 13.0s
+      legStart: 120, // 4.0s
+      arriveFrame: 162, // 5.4s
+      cardInFrame: 166, // 5.53s
+      cardOutFrame: 288, // 9.6s
+      legEnd: 300, // 10.0s
     },
     {
       id: "thap-nghinh-phong",
-      legStart: 390, // 13.0s
-      arriveFrame: 448, // 14.93s
-      cardInFrame: 456, // 15.2s
-      cardOutFrame: 584, // 19.47s
-      legEnd: 600, // 20.0s
+      legStart: 300, // 10.0s
+      arriveFrame: 348, // 11.6s
+      cardInFrame: 352, // 11.73s
+      cardOutFrame: 468, // 15.6s
+      legEnd: 480, // 16.0s
     },
     {
       id: "bai-xep",
-      legStart: 600, // 20.0s
-      arriveFrame: 644, // 21.47s
-      cardInFrame: 650, // 21.67s
-      cardOutFrame: 722, // 24.07s
-      legEnd: 735, // 24.5s
+      legStart: 480, // 16.0s
+      arriveFrame: 520, // 17.33s
+      cardInFrame: 524, // 17.47s
+      cardOutFrame: 618, // 20.6s
+      legEnd: 630, // 21.0s
     },
     {
-      id: "dam-o-loan",
-      legStart: 735, // 24.5s
-      arriveFrame: 778, // 25.93s
-      cardInFrame: 784, // 26.13s
-      cardOutFrame: 856, // 28.53s
-      legEnd: 870, // 29.0s
+      id: "hon-yen",
+      legStart: 630, // 21.0s
+      arriveFrame: 668, // 22.27s
+      cardInFrame: 672, // 22.4s
+      cardOutFrame: 768, // 25.6s
+      legEnd: 780, // 26.0s
+    },
+    {
+      id: "cau-an-hai",
+      legStart: 780, // 26.0s
+      arriveFrame: 822, // 27.4s
+      cardInFrame: 826, // 27.53s
+      cardOutFrame: 948, // 31.6s
+      legEnd: 960, // 32.0s
     },
     {
       id: "ganh-da-dia",
-      legStart: 870, // 29.0s
-      arriveFrame: 926, // 30.87s
-      cardInFrame: 934, // 31.13s
-      cardOutFrame: 1092, // 36.4s
-      legEnd: 1110, // 37.0s
+      legStart: 960, // 32.0s
+      arriveFrame: 1004, // 33.47s
+      cardInFrame: 1008, // 33.6s
+      cardOutFrame: 1126, // 37.53s
+      legEnd: 1140, // 38.0s
     },
   ] as StopSchedule[],
   outro: {
-    start: 1110, // 37.0s
-    settledFrame: 1166, // 38.87s
-    ctaInFrame: 1148, // 38.27s
-    end: 1260, // 42.0s
+    start: 1140, // 38.0s
+    settledFrame: 1188, // 39.6s
+    mysteryPinFrame: 1172, // 39.07s
+    ctaInFrame: 1178, // 39.27s
+    end: 1320, // 44.0s
   },
+} as const;
+
+/**
+ * Strict 4-Zone Safe Area Constants (1080x1920):
+ * - Zone 1 (Top HUD + Km)     : top 160px -> ~290px
+ * - Zone 2 (3D Map Window)    : top 320px -> 980px (paddingTop=320, paddingBottom=940)
+ * - Zone 3 (Photo Card)       : bottom 520px (y = 1005..1400px), left 48px, maxWidth 760px
+ * - Zone 4 (Keyword Subtitle) : bottom 400px (y = 1438..1520px), never below bottom 400px
+ */
+export const SAFE_ZONES = {
+  topHudY: 160,
+  mapTopY: 320,
+  mapBottomY: 980,
+  mapPaddingTop: 320,
+  mapPaddingBottom: 940, // 1920 - 940 = 980 -> centers map cleanly at y = 650px!
+  cardBottom: 520,
+  cardLeft: 48,
+  cardMaxWidth: 760,
+  subtitleBottom: 400,
 } as const;
 
 export const clamp = {
@@ -91,21 +121,26 @@ export function latLngToLngLat([lat, lng]: LatLngTuple): LngLatTuple {
   return [lng, lat];
 }
 
+export interface SampledRoute {
+  points: LngLatTuple[];
+  waypointT: number[];
+  /** Normalized [startT, endT] sub-ranges rendered as animated glowing dashed turns/approaches */
+  dashedRanges: Array<[number, number]>;
+}
+
 /**
- * Evaluates a smooth Catmull-Rom spline along all South->North coastal waypoints,
- * returning dense [lng, lat] points plus normalized milestone t in [0..1] for each waypoint.
+ * Samples a smooth Catmull-Rom spline along all South->North coastal waypoints
+ * and computes animated dashed approach ranges entering stops for visual variety.
  */
 export function sampleCoastalSpline(
   waypoints: LatLngTuple[],
-  samplesPerSegment = 14
-): {
-  points: LngLatTuple[];
-  waypointT: number[];
-} {
+  stopWaypointIndices: number[],
+  samplesPerSegment = 10
+): SampledRoute {
   const lngLats = waypoints.map(latLngToLngLat);
   const n = lngLats.length;
   if (n < 2) {
-    return { points: lngLats, waypointT: [0] };
+    return { points: lngLats, waypointT: [0], dashedRanges: [] };
   }
 
   const points: LngLatTuple[] = [];
@@ -144,12 +179,19 @@ export function sampleCoastalSpline(
 
   const totalLen = Math.max(1, points.length - 1);
   const waypointT = waypointIndices.map((idx) => idx / totalLen);
-  return { points, waypointT };
+
+  // Mark the final ~22% turn-off approach into each scenic stop (stops 2..6) as animated dashed spur
+  const dashedRanges: Array<[number, number]> = [];
+  for (let i = 1; i < stopWaypointIndices.length; i++) {
+    const prevT = waypointT[stopWaypointIndices[i - 1]] ?? 0;
+    const stopT = waypointT[stopWaypointIndices[i]] ?? 1;
+    const segSpan = stopT - prevT;
+    dashedRanges.push([stopT - segSpan * 0.24, stopT]);
+  }
+
+  return { points, waypointT, dashedRanges };
 }
 
-/**
- * Evaluates a point along the sampled spline for any normalized t in [0..1].
- */
 export function evaluateSplineAt(points: LngLatTuple[], t: number): LngLatTuple {
   if (points.length === 0) return [109.34, 13.13];
   const ct = Math.max(0, Math.min(1, t));
@@ -163,40 +205,61 @@ export function evaluateSplineAt(points: LngLatTuple[], t: number): LngLatTuple 
   ];
 }
 
+export interface RouteSyncState {
+  /** Normalized 0..1 progress along the spline (drives both glowing route tip & GPS motorcycle!) */
+  routeProgress: number;
+  /** Exact cumulative kilometers traveled (00.0 -> 72.5 km) synchronized 100% with motorcycle */
+  distanceKm: number;
+  /** Whether the motorcycle is actively moving between two stops on this frame */
+  isMoving: boolean;
+}
+
 /**
- * Returns 0..1 progress of how far the glowing South->North route line has drawn at `frame`.
+ * Single source of truth for route line head, motorcycle position, and live Km counter.
+ * Guarantees 100% frame-accurate synchronization with zero lag.
  */
-export function computeRouteProgress(
+export function computeRouteSyncState(
   frame: number,
   config: TravelRouteConfig,
   waypointT: number[]
-): number {
+): RouteSyncState {
   const stopT = config.stops.map((s) => waypointT[s.routeWaypointIndex] ?? 0);
   const sched = TIMELINE.stops;
 
-  // Before Leg 1 arrival: no route trail yet (just panoramic overview)
-  if (frame < sched[0].arriveFrame) return 0;
+  if (frame < sched[0].arriveFrame) {
+    return { routeProgress: 0, distanceKm: 0, isMoving: false };
+  }
 
-  // Between each consecutive pair of stops, draw the glowing route during the flight phase!
   for (let i = 1; i < sched.length; i++) {
     const prevT = stopT[i - 1];
     const nextT = stopT[i];
+    const prevKm = config.stops[i - 1].km;
+    const nextKm = config.stops[i].km;
     const flyStart = sched[i].legStart;
     const flyEnd = sched[i].arriveFrame;
 
     if (frame < flyStart) {
-      return prevT;
+      return {
+        routeProgress: prevT,
+        distanceKm: prevKm,
+        isMoving: false,
+      };
     }
     if (frame <= flyEnd) {
       const p = interpolate(frame, [flyStart, flyEnd], [0, 1], {
         ...clamp,
-        easing: Easing.bezier(0.32, 0, 0.22, 1),
+        easing: Easing.bezier(0.36, 0, 0.22, 1),
       });
-      return prevT + (nextT - prevT) * p;
+      return {
+        routeProgress: prevT + (nextT - prevT) * p,
+        distanceKm: prevKm + (nextKm - prevKm) * p,
+        isMoving: true,
+      };
     }
   }
 
-  return 1;
+  const finalKm = config.stops[config.stops.length - 1]?.km ?? 72.5;
+  return { routeProgress: 1, distanceKm: finalKm, isMoving: false };
 }
 
 export interface CameraState {
@@ -204,12 +267,13 @@ export interface CameraState {
   zoom: number;
   pitch: number;
   bearing: number;
+  paddingTop: number;
   paddingBottom: number;
 }
 
 /**
- * Deterministic, ultra-smooth 3D camera choreography following the glowing route
- * from South (Mũi Điện) to North (Gành Đá Đĩa), then pulling back for the 5-stop Outro.
+ * Deterministic 3D camera choreography locking all active map landmarks & motorcycle
+ * squarely inside Safe Zone 2 (top: 320px -> 980px), with continuous 12-14° micro-motion orbit at every stop.
  */
 export function computeCameraState(
   frame: number,
@@ -223,22 +287,23 @@ export function computeCameraState(
   const sched = TIMELINE.stops;
   const stopT = stops.map((s) => waypointT[s.routeWaypointIndex] ?? 0);
 
-  // 1. HOOK (0 -> 150): Panoramic 3D Phú Yên coastline sweep
+  // 1. HOOK (0 -> 120): Panoramic 3D Phú Yên coastline sweep
   if (frame <= TIMELINE.hook.end) {
     const p = interpolate(frame, [0, TIMELINE.hook.end], [0, 1], {
       ...clamp,
       easing: Easing.inOut(Easing.sin),
     });
     return {
-      center: [overview[0] + 0.025 * (1 - p), overview[1] - 0.02 + 0.015 * p],
-      zoom: 9.75 + 0.55 * p,
+      center: [overview[0] + 0.024 * (1 - p), overview[1] - 0.015 + 0.012 * p],
+      zoom: 9.7 + 0.55 * p,
       pitch: 52 + 6 * p,
-      bearing: -18 + 10 * p,
-      paddingBottom: 140,
+      bearing: -18 + 11 * p,
+      paddingTop: 220,
+      paddingBottom: 560,
     };
   }
 
-  // 2. LEG 1 FLY-IN (150 -> 212): Dive from Hook panorama down to Mũi Điện
+  // 2. LEG 1 FLY-IN (120 -> 162): Dive from Hook panorama down to Mũi Điện inside Zone 2
   if (frame <= sched[0].arriveFrame) {
     const p = interpolate(
       frame,
@@ -246,26 +311,27 @@ export function computeCameraState(
       [0, 1],
       { ...clamp, easing: Easing.bezier(0.36, 0, 0.2, 1) }
     );
-    const startCenter: LngLatTuple = [overview[0], overview[1] - 0.005];
+    const startCenter: LngLatTuple = [overview[0], overview[1] - 0.003];
     const target = latLngToLngLat(stops[0].coordinates);
     return {
       center: [
         startCenter[0] + (target[0] - startCenter[0]) * p,
         startCenter[1] + (target[1] - startCenter[1]) * p,
       ],
-      zoom: 10.3 + (stops[0].camera.zoom - 10.3) * p,
+      zoom: 10.25 + (stops[0].camera.zoom - 10.25) * p,
       pitch: 58 + (stops[0].camera.pitch - 58) * p,
-      bearing: -8 + (stops[0].camera.bearingStart - -8) * p,
-      paddingBottom: 140 + (520 - 140) * p,
+      bearing: -7 + (stops[0].camera.bearingStart - -7) * p,
+      paddingTop: 220 + (SAFE_ZONES.mapPaddingTop - 220) * p,
+      paddingBottom: 560 + (SAFE_ZONES.mapPaddingBottom - 560) * p,
     };
   }
 
-  // 3. STOPS 0..4 ORBITS & ALONG-ROUTE FLIGHTS (212 -> 1110)
+  // 3. STOPS 0..5 MICRO-MOTION ORBITS (13-14 deg) & ALONG-ROUTE FLIGHTS (162 -> 1140)
   for (let i = 0; i < stops.length; i++) {
     const curStop = stops[i];
     const curSched = sched[i];
 
-    // Dwell / smooth 3D orbital showcase around stop `i`
+    // Dwell with continuous 13-14° 3D orbital rotation (Anti-Static Micro-Motion)
     if (frame <= curSched.legEnd) {
       const dwellP = interpolate(
         frame,
@@ -276,16 +342,17 @@ export function computeCameraState(
       const target = latLngToLngLat(curStop.coordinates);
       return {
         center: target,
-        zoom: curStop.camera.zoom + 0.18 * dwellP,
+        zoom: curStop.camera.zoom + 0.16 * dwellP,
         pitch: curStop.camera.pitch,
         bearing:
           curStop.camera.bearingStart +
           (curStop.camera.bearingEnd - curStop.camera.bearingStart) * dwellP,
-        paddingBottom: 520,
+        paddingTop: SAFE_ZONES.mapPaddingTop,
+        paddingBottom: SAFE_ZONES.mapPaddingBottom,
       };
     }
 
-    // Flight along the glowing coastal spline to stop `i + 1`
+    // Flight smoothly tracking the motorcycle along the curved coastal spline to stop i + 1
     const nextStop = stops[i + 1];
     const nextSched = sched[i + 1];
     if (nextStop && nextSched && frame <= nextSched.arriveFrame) {
@@ -293,21 +360,19 @@ export function computeCameraState(
         frame,
         [nextSched.legStart, nextSched.arriveFrame],
         [0, 1],
-        { ...clamp, easing: Easing.bezier(0.38, 0, 0.22, 1) }
+        { ...clamp, easing: Easing.bezier(0.36, 0, 0.22, 1) }
       );
-      // Camera tracks the exact coastal spline point from stop `i` to `i + 1`
       const splineT = stopT[i] + (stopT[i + 1] - stopT[i]) * flyP;
       const center = evaluateSplineAt(splinePoints, splineT);
 
-      // Gentle mid-flight altitude lift so viewer sees the 3D terrain & glowing coastline
       const distLat = Math.abs(
         nextStop.coordinates[0] - curStop.coordinates[0]
       );
-      const zoomDip = Math.min(2.1, Math.max(0.85, distLat * 9.5));
+      const zoomDip = Math.min(2.0, Math.max(0.75, distLat * 9.0));
       const baseZoom =
         curStop.camera.zoom +
-        0.18 +
-        (nextStop.camera.zoom - (curStop.camera.zoom + 0.18)) * flyP;
+        0.16 +
+        (nextStop.camera.zoom - (curStop.camera.zoom + 0.16)) * flyP;
       const zoom = baseZoom - Math.sin(flyP * Math.PI) * zoomDip;
 
       const pitch =
@@ -319,20 +384,18 @@ export function computeCameraState(
         curStop.camera.bearingEnd +
         (nextStop.camera.bearingStart - curStop.camera.bearingEnd) * flyP;
 
-      // Reduce bottom padding slightly mid-flight so the glowing trail is hero-centered
-      const paddingBottom = 520 - Math.sin(flyP * Math.PI) * 260;
-
       return {
         center,
         zoom,
         pitch,
         bearing,
-        paddingBottom,
+        paddingTop: SAFE_ZONES.mapPaddingTop,
+        paddingBottom: SAFE_ZONES.mapPaddingBottom - Math.sin(flyP * Math.PI) * 180,
       };
     }
   }
 
-  // 4. OUTRO (1110 -> 1260): Pull back smoothly to show all 5 connected stops from South to North
+  // 4. OUTRO (1140 -> 1320): Wide panoramic overview showing all 6 stops + offshore red "?" mystery pin
   const lastStop = stops[stops.length - 1];
   const lastTarget = latLngToLngLat(lastStop.coordinates);
 
@@ -357,15 +420,17 @@ export function computeCameraState(
     ],
     zoom:
       lastStop.camera.zoom +
-      0.18 +
-      (9.55 - (lastStop.camera.zoom + 0.18)) * pullP -
-      0.12 * driftP,
+      0.16 +
+      (9.55 - (lastStop.camera.zoom + 0.16)) * pullP -
+      0.1 * driftP,
     pitch:
-      lastStop.camera.pitch + (42 - lastStop.camera.pitch) * pullP + 3 * driftP,
+      lastStop.camera.pitch + (40 - lastStop.camera.pitch) * pullP + 4 * driftP,
     bearing:
       lastStop.camera.bearingEnd +
       (-10 - lastStop.camera.bearingEnd) * pullP +
-      10 * driftP,
-    paddingBottom: 520 + (450 - 520) * pullP,
+      12 * driftP,
+    paddingTop: SAFE_ZONES.mapPaddingTop + (280 - SAFE_ZONES.mapPaddingTop) * pullP,
+    paddingBottom:
+      SAFE_ZONES.mapPaddingBottom + (760 - SAFE_ZONES.mapPaddingBottom) * pullP,
   };
 }
