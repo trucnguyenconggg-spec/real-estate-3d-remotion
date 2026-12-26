@@ -1,0 +1,224 @@
+{
+  "id": "cu-lao-mai-nha",
+  "title": "Khám phá Cù Lao Mái Nhà",
+  "subtitle": "Phú Yên cũ · nay thuộc xã Ô Loan, Đắk Lắk",
+  "template": "tour-map",
+  "video": {
+    "id": "PhuYenTravelRouteV25",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationInSeconds": 32
+  },
+  "chrome": {
+    "topLeftLabel": "CÙ LAO MÁI NHÀ",
+    "topRightLabel": "Bản đồ vệ tinh 3D"
+  },
+  "hook": {
+    "visualType": "photo",
+    "durationSec": 3,
+    "image": "images/hon-yen.png",
+    "imageCredit": "Ảnh: Tư liệu vùng biển Ô Loan",
+    "eyebrow": "CÙ LAO MÁI NHÀ • XÃ Ô LOAN, ĐẮK LẮK",
+    "title": "RA ĐẢO 15 PHÚT",
+    "subtitle": "Nước trong thấy cát dưới chân",
+    "note": "Bến cá xã Ô Loan (An Hòa Hải cũ) → Bãi Trước → Bãi Sau & Hồ đá tự nhiên"
+  },
+  "outro": {
+    "badge": "ĐỒ CẦN CHUẨN BỊ RA ĐẢO",
+    "question": "Nhớ mang theo nước ngọt, sạc dự phòng và dọn rác trước khi về."
+  },
+  "theme": {
+    "primaryGold": "#F5C451",
+    "amberGold": "#F59E0B",
+    "brightGold": "#FFE8A3",
+    "accentCyan": "#38BDF8",
+    "accentEmerald": "#34D399",
+    "accentCoral": "#FB923C",
+    "mysteryRed": "#EF4444",
+    "darkBg": "#060C18"
+  },
+  "map": {
+    "tileUrl": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "attribution": "Esri World Imagery",
+    "terrain": {
+      "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "encoding": "terrarium",
+      "exaggeration": 1.5
+    },
+    "overviewCenter": [13.274, 109.312],
+    "overviewZoom": 12.2,
+    "outroCenter": [13.276, 109.314],
+    "outroZoom": 12.1
+  },
+  "routeWaypoints": [
+    [13.2615, 109.2865],
+    [13.2695, 109.3025],
+    [13.2775, 109.3195],
+    [13.2856, 109.3358],
+    [13.2878, 109.3385],
+    [13.2895, 109.3402]
+  ],
+  "waypoints": [
+    {
+      "id": "ben-ca-xa-o-loan",
+      "order": 1,
+      "legBadge": "CHẶNG 1 • ĐIỂM XUẤT PHÁT",
+      "name": "Bến cá xã Ô Loan (An Hòa Hải cũ)",
+      "shortName": "Bến cá Ô Loan",
+      "time": "15–20 phút",
+      "km": 0.0,
+      "caption": "Đi cano hoặc thuyền từ thôn Phước Đồng ra đảo",
+      "tip": "Xuất phát tại bến cá xã Ô Loan (An Hòa Hải cũ), cách đảo chừng 15–20 phút đi cano.",
+      "coordinates": [13.2615, 109.2865],
+      "routeWaypointIndex": 0,
+      "image": "images/cau-an-hai.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#38BDF8",
+      "camera": {
+        "zoom": 14.0,
+        "pitch": 62,
+        "bearingStart": 38,
+        "bearingEnd": 52
+      }
+    },
+    {
+      "id": "cu-lao-mai-nha-bai-truoc",
+      "order": 2,
+      "legBadge": "CHẶNG 2 • TRÊN ĐẢO",
+      "name": "Cù Lao Mái Nhà (Bãi Trước)",
+      "shortName": "Bãi Trước",
+      "time": "Bơi & lặn",
+      "km": 4.8,
+      "caption": "Nước trong thấy đáy · Bãi cát · Lặn ngắm san hô",
+      "tip": "Trên đảo gần như chưa có quán xá, giữ nước trong thấy cát dưới chân.",
+      "coordinates": [13.2856, 109.3358],
+      "routeWaypointIndex": 3,
+      "image": "images/bai-xep.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#34D399",
+      "camera": {
+        "zoom": 14.8,
+        "pitch": 63,
+        "bearingStart": 20,
+        "bearingEnd": 34
+      }
+    },
+    {
+      "id": "bai-sau-ho-da-tu-nhien",
+      "order": 3,
+      "legBadge": "CHẶNG 3 • CẮM TRẠI",
+      "name": "Bãi Sau & Hồ đá tự nhiên",
+      "shortName": "Bãi Sau",
+      "time": "Qua đêm",
+      "km": 5.6,
+      "caption": "Dựng lều · Nướng hải sản · Đón bình minh sớm nhất",
+      "coordinates": [13.2895, 109.3402],
+      "routeWaypointIndex": 5,
+      "image": "images/ganh-da-dia.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#F5C451",
+      "camera": {
+        "zoom": 15.1,
+        "pitch": 64,
+        "bearingStart": -16,
+        "bearingEnd": -2
+      }
+    }
+  ],
+  "narration": [
+    {
+      "id": "hook",
+      "phase": "hook",
+      "text": "Ra đảo 15 phút, nước trong cỡ này thì ở lại luôn chứ về chi."
+    },
+    {
+      "id": "ben-ca-o-loan",
+      "phase": "waypoint",
+      "waypointIndex": 0,
+      "text": "Từ bến cá xã Ô Loan, chỗ An Hòa Hải cũ đó, đi cano hoặc thuyền ra Cù Lao Mái Nhà chừng mười lăm hai mươi phút."
+    },
+    {
+      "id": "bai-truoc",
+      "phase": "waypoint",
+      "waypointIndex": 1,
+      "text": "Lên đảo gần như chưa có quán xá. Nước trong thấy cát dưới chân, bơi lặn ngắm san hô hay ngồi ở hồ đá tự nhiên đều hợp."
+    },
+    {
+      "id": "bai-sau-cam-trai",
+      "phase": "waypoint",
+      "waypointIndex": 2,
+      "text": "Chiều dựng lều ở bãi trước, nướng hải sản, sáng dậy đón bình minh sớm nhất."
+    },
+    {
+      "id": "cta",
+      "phase": "outro",
+      "text": "Nhớ mang theo nước ngọt, sạc dự phòng và dọn rác trước khi về."
+    }
+  ],
+  "keywords": [
+    {
+      "id": "kw-hook",
+      "startSec": 0.2,
+      "endSec": 2.9,
+      "text": "RA ĐẢO 15 PHÚT",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-ben-ca",
+      "startSec": 3.8,
+      "endSec": 10.2,
+      "text": "BẾN CÁ XÃ Ô LOAN",
+      "variant": "cyan",
+      "animation": "slide"
+    },
+    {
+      "id": "kw-khong-quan-xa",
+      "startSec": 11.2,
+      "endSec": 15.4,
+      "text": "CHƯA CÓ QUÁN XÁ",
+      "variant": "white-outline",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-nuoc-trong",
+      "startSec": 15.6,
+      "endSec": 19.8,
+      "text": "NƯỚC TRONG THẤY CÁT",
+      "variant": "cyan",
+      "animation": "slide"
+    },
+    {
+      "id": "kw-cam-trai",
+      "startSec": 20.6,
+      "endSec": 26.2,
+      "text": "DỰNG LỀU • BÌNH MINH",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-cta",
+      "startSec": 27.0,
+      "endSec": 31.8,
+      "text": "MANG NƯỚC • DỌN RÁC",
+      "variant": "white-outline",
+      "animation": "pop"
+    }
+  ],
+  "audio": {
+    "enabled": true,
+    "voiceover": "audio/cu-lao-mai-nha-vo.mp3",
+    "bgm": "sfx/ambient-ocean.wav",
+    "voiceVolume": 1.0,
+    "bgmVolumeWhenVoice": 0.15,
+    "masterVolume": 0.92,
+    "ambientVolume": 0.24,
+    "sfx": {
+      "whooshDeep": "sfx/whoosh-deep.wav",
+      "popSoft": "sfx/pop-soft.wav",
+      "chimeWarm": "sfx/chime-warm.wav",
+      "ambientOcean": "sfx/ambient-ocean.wav"
+    }
+  }
+}

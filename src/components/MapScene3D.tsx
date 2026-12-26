@@ -8,6 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import {
   continueRender,
   delayRender,
+  getInputProps,
   getRemotionEnvironment,
   staticFile,
   useCurrentFrame,
@@ -17,7 +18,9 @@ import type {
   RouteStopConfig,
   TravelRouteConfig,
 } from "../types/config";
+import { resolveConfigSync } from "../utils/loadConfig";
 import {
+  buildTimeline,
   computeCameraState,
   computeRouteSyncState,
   latLngToLngLat,
@@ -44,8 +47,8 @@ export interface MapProjectionSnapshot {
   distanceKm: number;
   isMoving: boolean;
   stops: ProjectedStop[];
-  mysteryPinPoint: ScreenPoint;
-  mysteryAnchorPoint: ScreenPoint;
+  mysteryPinPoint: ScreenPoint | null;
+  mysteryAnchorPoint: ScreenPoint | null;
   pitch: number;
   bearing: number;
   zoom: number;
@@ -53,7 +56,8 @@ export interface MapProjectionSnapshot {
 }
 
 interface MapScene3DProps {
-  config: TravelRouteConfig;
+  config?: TravelRouteConfig;
+  configFile?: string;
   children?: (projection: MapProjectionSnapshot) => React.ReactNode;
 }
 
@@ -75,7 +79,8 @@ function buildTerrainSatelliteStyle(
         tiles: [config.map.terrain.tileUrl],
         encoding: config.map.terrain.encoding,
         tileSize: 256,
-        maxzoom: 13,
+        // Keep maxzoom at 12 for reliable, fast CPU software WebGL (swangle/swiftshader) rendering
+        maxzoom: 12,
       },
     },
     terrain: {
@@ -127,12 +132,18 @@ function projectRouteAndStops(
     };
   });
 
-  const mysteryPt = map.project(
-    latLngToLngLat(config.outro.mysteryPin.coordinates)
-  );
-  const anchorPt = map.project(
-    latLngToLngLat(config.outro.mysteryPin.anchorFrom)
-  );
+  let mysteryPinPoint: ScreenPoint | null = null;
+  let mysteryAnchorPoint: ScreenPoint | null = null;
+  if (config.outro.mysteryPin) {
+    const mysteryPt = map.project(
+      latLngToLngLat(config.outro.mysteryPin.coordinates)
+    );
+    const anchorPt = map.project(
+      latLngToLngLat(config.outro.mysteryPin.anchorFrom)
+    );
+    mysteryPinPoint = { x: mysteryPt.x, y: mysteryPt.y };
+    mysteryAnchorPoint = { x: anchorPt.x, y: anchorPt.y };
+  }
 
   return {
     routePoints,
@@ -141,8 +152,8 @@ function projectRouteAndStops(
     distanceKm: sync.distanceKm,
     isMoving: sync.isMoving,
     stops,
-    mysteryPinPoint: { x: mysteryPt.x, y: mysteryPt.y },
-    mysteryAnchorPoint: { x: anchorPt.x, y: anchorPt.y },
+    mysteryPinPoint,
+    mysteryAnchorPoint,
     pitch: camera.pitch,
     bearing: camera.bearing,
     zoom: camera.zoom,
@@ -150,7 +161,89 @@ function projectRouteAndStops(
   };
 }
 
-export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
+/**
+ * Software-WebGL-safe MapLibre initializer (--gl=swangle / --gl=swiftshader).
+ * Explicitly disables antialias, sets powerPreference: "default" and
+ * failIfMajorPerformanceCaveat: false to prevent GPUInitializationError /
+ * requestedAttributes failures on GPU-less CI runners.
+ */
+function createSafeMapLibreInstance(
+  container: HTMLDivElement,
+  config: TravelRouteConfig,
+  mountCam: {
+    center: LngLatTuple;
+    zoom: number;
+    pitch: number;
+    bearing: number;
+  }
+): MapLibreMap {
+  const baseOptions = {
+    container,
+    style: buildTerrainSatelliteStyle(config),
+    center: mountCam.center,
+    zoom: mountCam.zoom,
+    pitch: mountCam.pitch,
+    bearing: mountCam.bearing,
+    maxPitch: 75,
+    interactive: false,
+    attributionControl: false as const,
+    fadeDuration: 0,
+    pixelRatio: 1,
+  };
+
+  try {
+    return new MapLibreMap({
+      ...baseOptions,
+      canvasContextAttributes: {
+        preserveDrawingBuffer: true,
+        antialias: false,
+        failIfMajorPerformanceCaveat: false,
+        powerPreference: "default",
+        desynchronized: false,
+      },
+    });
+  } catch (err) {
+    console.warn(
+      "[MapLibre] Primary WebGL2 init failed, retrying with minimal software attributes:",
+      err
+    );
+    return new MapLibreMap({
+      ...baseOptions,
+      canvasContextAttributes: {
+        preserveDrawingBuffer: true,
+        failIfMajorPerformanceCaveat: false,
+      },
+    });
+  }
+}
+
+export const MapScene3D: React.FC<MapScene3DProps> = ({
+  config: propConfig,
+  configFile,
+  children,
+}) => {
+  const inputProps = getInputProps() as {
+    configFile?: string;
+    durationInSeconds?: number;
+    durationInFrames?: number;
+  };
+
+  const config = useMemo(() => {
+    if (propConfig) return propConfig;
+    return resolveConfigSync(configFile ?? inputProps?.configFile, {
+      durationInSeconds: inputProps?.durationInSeconds,
+      durationInFrames: inputProps?.durationInFrames,
+    });
+  }, [
+    propConfig,
+    configFile,
+    inputProps?.configFile,
+    inputProps?.durationInSeconds,
+    inputProps?.durationInFrames,
+  ]);
+
+  const timeline = useMemo(() => buildTimeline(config), [config]);
+
   const frame = useCurrentFrame();
   const frameRef = useRef(frame);
   frameRef.current = frame;
@@ -182,15 +275,15 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
     distanceKm: 0,
     isMoving: false,
     stops: [],
-    mysteryPinPoint: { x: 640, y: 600 },
-    mysteryAnchorPoint: { x: 480, y: 600 },
+    mysteryPinPoint: null,
+    mysteryAnchorPoint: null,
     pitch: 54,
     bearing: -16,
     zoom: 10,
     ready: false,
   });
 
-  // 1. Initialize native 1080x1920 MapLibre GL JS + AWS 3D Terrain (ideal for Colab GPU)
+  // 1. Initialize MapLibre GL JS + AWS 3D Terrain (CPU swangle/swiftshader & GPU compatible)
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -205,27 +298,21 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
       mountFrame,
       config,
       splinePoints,
-      waypointT
+      waypointT,
+      timeline
     );
 
-    const map = new MapLibreMap({
-      container: containerRef.current,
-      style: buildTerrainSatelliteStyle(config),
-      center: mountCam.center,
-      zoom: mountCam.zoom,
-      pitch: mountCam.pitch,
-      bearing: mountCam.bearing,
-      maxPitch: 75,
-      interactive: false,
-      attributionControl: false,
-      fadeDuration: 0,
-      pixelRatio: 1,
-      canvasContextAttributes: {
-        preserveDrawingBuffer: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      },
-    });
+    let map: MapLibreMap;
+    try {
+      map = createSafeMapLibreInstance(containerRef.current, config, mountCam);
+    } catch (err) {
+      console.error("[MapLibre] Fatal WebGL initialization error:", err);
+      if (initHandleRef.current !== null) {
+        continueRender(initHandleRef.current);
+        initHandleRef.current = null;
+      }
+      return;
+    }
 
     map.setPadding({
       top: mountCam.paddingTop,
@@ -240,8 +327,14 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
       if (isLoadedRef.current) return;
       isLoadedRef.current = true;
       const curFrame = frameRef.current;
-      const cam = computeCameraState(curFrame, config, splinePoints, waypointT);
-      const sync = computeRouteSyncState(curFrame, config, waypointT);
+      const cam = computeCameraState(
+        curFrame,
+        config,
+        splinePoints,
+        waypointT,
+        timeline
+      );
+      const sync = computeRouteSyncState(curFrame, config, waypointT, timeline);
       map.jumpTo({
         center: cam.center,
         zoom: cam.zoom,
@@ -291,15 +384,21 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
       isLoadedRef.current = false;
       setMapReady(false);
     };
-  }, [config, splinePoints, waypointT, dashedRanges]);
+  }, [config, splinePoints, waypointT, dashedRanges, timeline]);
 
-  // 2. Frame-accurate deterministic camera + route/motorcycle/stop/mysteryPin projections
+  // 2. Frame-accurate deterministic camera + route/vehicle/stop/mysteryPin projections
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
-    const cam = computeCameraState(frame, config, splinePoints, waypointT);
-    const sync = computeRouteSyncState(frame, config, waypointT);
+    const cam = computeCameraState(
+      frame,
+      config,
+      splinePoints,
+      waypointT,
+      timeline
+    );
+    const sync = computeRouteSyncState(frame, config, waypointT, timeline);
 
     const { isRendering } = getRemotionEnvironment();
     let frameHandle: number | null = null;
@@ -350,7 +449,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({ config, children }) => {
         done();
       };
     }
-  }, [frame, config, mapReady, splinePoints, waypointT, dashedRanges]);
+  }, [frame, config, mapReady, splinePoints, waypointT, dashedRanges, timeline]);
 
   return (
     <div

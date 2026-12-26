@@ -10,7 +10,7 @@ import {
 } from "remotion";
 import { Clock, Sparkles } from "lucide-react";
 import type { TravelRouteConfig } from "../types/config";
-import { clamp, SAFE_ZONES, TIMELINE } from "../utils/timeline";
+import { buildTimeline, clamp, SAFE_ZONES } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
 
 interface StopPhotoCardProps {
@@ -26,6 +26,7 @@ interface StopPhotoCardProps {
 export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const timeline = React.useMemo(() => buildTimeline(config), [config]);
 
   return (
     <div
@@ -40,7 +41,8 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
       }}
     >
       {config.stops.map((stop, idx) => {
-        const sched = TIMELINE.stops[idx];
+        const sched = timeline.stops[idx];
+        if (!sched) return null;
         const localIn = frame - sched.cardInFrame;
         if (localIn < -4 || frame > sched.cardOutFrame + 16) {
           return null;

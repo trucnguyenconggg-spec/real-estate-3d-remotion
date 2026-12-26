@@ -63,16 +63,37 @@ export const KeywordSubtitle: React.FC<KeywordSubtitleProps> = ({ config }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
+  const baseDuration =
+    config.video.baseDurationInSeconds ?? config.video.durationInSeconds;
+  const actualDuration = config.video.durationInSeconds;
+  const hookSec =
+    config.hook.durationSec ?? (config.hook.visualType === "photo" ? 3 : 4);
+
+  const scaleSec = (sec: number): number => {
+    if (Math.abs(actualDuration - baseDuration) < 0.05 || baseDuration <= 0) {
+      return sec;
+    }
+    if (config.hook.visualType === "photo" && sec <= hookSec) {
+      return sec;
+    }
+    if (config.hook.visualType === "photo" && baseDuration > hookSec) {
+      const postRatio =
+        Math.max(1, actualDuration - hookSec) / Math.max(1, baseDuration - hookSec);
+      return hookSec + (sec - hookSec) * postRatio;
+    }
+    return sec * (actualDuration / baseDuration);
+  };
+
   const active = config.keywords.find((kw) => {
-    const startF = Math.round(kw.startSec * fps);
-    const endF = Math.round(kw.endSec * fps);
+    const startF = Math.round(scaleSec(kw.startSec) * fps);
+    const endF = Math.round(scaleSec(kw.endSec) * fps);
     return frame >= startF && frame <= endF;
   });
 
   if (!active) return null;
 
-  const startF = Math.round(active.startSec * fps);
-  const endF = Math.round(active.endSec * fps);
+  const startF = Math.round(scaleSec(active.startSec) * fps);
+  const endF = Math.round(scaleSec(active.endSec) * fps);
   const localF = frame - startF;
 
   const enterSpring = spring({

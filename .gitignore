@@ -9,5 +9,6 @@ out/v2-bench.mp4
 out/part*.mp4
 out/v2-p*.mp4
 out/*concat*.txt
+out/render-props.json
 .DS_Store
 *.log

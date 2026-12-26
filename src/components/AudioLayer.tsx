@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Audio,
   continueRender,
@@ -7,26 +7,31 @@ import {
   staticFile,
 } from "remotion";
 import type { TravelRouteConfig } from "../types/config";
-import { TIMELINE } from "../utils/timeline";
+import { buildTimeline } from "../utils/timeline";
 
 interface AudioLayerProps {
   config: TravelRouteConfig;
 }
 
 /**
- * Checks once whether public/<voiceoverPath> exists (e.g. public/audio/voiceover.mp3).
- * - If present: plays ElevenLabs voiceover at volume 1.0 and ducks background music to 0.15.
- * - If absent: plays background music (0.24) + refined SFX normally with zero errors.
+ * Safely checks whether public/<voiceover> exists (supports both audio.voiceover and legacy audio.voiceoverPath).
+ * - If present: plays voiceover at audio.voiceVolume (default 1.0) and ducks BGM to audio.bgmVolumeWhenVoice (default 0.15).
+ * - If absent: runs BGM + refined SFX normally with zero errors.
  */
 export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
   const [hasVoiceover, setHasVoiceover] = useState(false);
+  const timeline = useMemo(() => buildTimeline(config), [config]);
+
+  const voiceoverFile = config.audio.voiceover || config.audio.voiceoverPath;
+  const bgmFile = config.audio.bgm || config.audio.sfx.ambientOcean;
 
   useEffect(() => {
-    if (!config.audio.enabled || !config.audio.voiceoverPath) {
+    setHasVoiceover(false);
+    if (!config.audio.enabled || !voiceoverFile) {
       return;
     }
 
-    const handle = delayRender("Checking optional ElevenLabs voiceover file", {
+    const handle = delayRender("Checking optional voiceover audio file", {
       timeoutInMilliseconds: 6000,
     });
     let cancelled = false;
@@ -38,14 +43,14 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
       continueRender(handle);
     };
 
-    const url = staticFile(config.audio.voiceoverPath);
+    const url = staticFile(voiceoverFile);
     fetch(url, { method: "HEAD" })
       .then((res) => {
         const contentType = (res.headers.get("content-type") || "").toLowerCase();
+        const contentLen = res.headers.get("content-length");
+        const isNonEmpty = contentLen === null || Number(contentLen) > 0;
         const isAudio =
-          res.ok &&
-          !contentType.includes("text/html") &&
-          Number(res.headers.get("content-length") || "1") > 0;
+          res.ok && !contentType.includes("text/html") && isNonEmpty;
         finish(isAudio);
       })
       .catch(() => finish(false));
@@ -53,58 +58,81 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
     return () => {
       cancelled = true;
     };
-  }, [config.audio.enabled, config.audio.voiceoverPath]);
+  }, [config.audio.enabled, voiceoverFile]);
 
   if (!config.audio.enabled) return null;
 
   const master = config.audio.masterVolume;
   const { sfx } = config.audio;
 
-  // Automatically duck background ambient music to 0.15 when ElevenLabs voiceover is active
+  const voiceVolume = config.audio.voiceVolume ?? 1.0;
+  const duckedBgmVolume =
+    config.audio.bgmVolumeWhenVoice ??
+    config.audio.ambientVolumeWithVoiceover ??
+    0.15;
+
+  // Automatically duck background music to 0.15 when voiceover is active
   const ambientVolume = hasVoiceover
-    ? config.audio.ambientVolumeWithVoiceover
+    ? duckedBgmVolume
     : config.audio.ambientVolume * master;
 
-  const sfxScale = hasVoiceover ? 0.65 : 1.0;
+  const sfxScale = hasVoiceover ? 0.62 : 1.0;
 
-  // Deep velvety aerial whoosh on Hook, Legs 1-6, and Outro pullback
+  // Deep velvety aerial whoosh on Hook/Transition, Stop flights, and Outro pullback
   const whooshFrames = [
-    4,
-    ...TIMELINE.stops.map((s) => s.legStart + 2),
-    TIMELINE.outro.start + 2,
-  ];
+    ...(config.hook.visualType === "photo" ? [] : [4]),
+    ...timeline.stops.map((s) => s.legStart + 2),
+    timeline.outro.start + 2,
+  ].filter((f) => f >= 0 && f < timeline.totalFrames - 8);
 
-  // Warm soft pop synced to each photo card entrance + mystery pin reveal
+  // Warm soft pop synced to each photo card entrance (+ mystery pin if configured)
   const popFrames = [
-    ...TIMELINE.stops.map((s) => s.cardInFrame),
-    TIMELINE.outro.mysteryPinFrame,
-  ];
+    ...timeline.stops.map((s) => s.cardInFrame),
+    ...(config.outro.mysteryPin ? [timeline.outro.mysteryPinFrame] : []),
+  ].filter((f) => f >= 0 && f < timeline.totalFrames - 4);
+
+  const closingChimeFrom = timeline.outro.ctaInFrame + 2;
+  const closingChimeDur = Math.max(
+    1,
+    Math.min(84, timeline.totalFrames - closingChimeFrom)
+  );
 
   return (
     <>
-      {/* Optional ElevenLabs Voiceover Track (volume 1.0 when public/audio/voiceover.mp3 is present) */}
-      {hasVoiceover && config.audio.voiceoverPath ? (
-        <Sequence from={0} durationInFrames={TIMELINE.totalFrames}>
-          <Audio src={staticFile(config.audio.voiceoverPath)} volume={1.0} />
+      {/* Optional Voiceover Track (volume 1.0 when public/audio/<id>-vo.mp3 exists) */}
+      {hasVoiceover && voiceoverFile ? (
+        <Sequence from={0} durationInFrames={timeline.totalFrames}>
+          <Audio src={staticFile(voiceoverFile)} volume={voiceVolume} />
         </Sequence>
       ) : null}
 
-      {/* Whisper-Soft 45s Warm Coastal Ambient Bed (auto-ducks to 0.15 with voiceover) */}
-      <Sequence from={0} durationInFrames={TIMELINE.totalFrames}>
-        <Audio src={staticFile(sfx.ambientOcean)} volume={ambientVolume} />
-      </Sequence>
+      {/* Looping Coastal Ambient Bed (auto-ducks to 0.15 with voiceover) */}
+      {bgmFile ? (
+        <Sequence from={0} durationInFrames={timeline.totalFrames}>
+          <Audio src={staticFile(bgmFile)} volume={ambientVolume} loop />
+        </Sequence>
+      ) : null}
 
       {/* Subtle Warm Chime on Hook Reveal */}
-      <Sequence from={12} durationInFrames={76}>
-        <Audio
-          src={staticFile(sfx.chimeWarm)}
-          volume={0.28 * master * sfxScale}
-        />
-      </Sequence>
+      {timeline.totalFrames > 20 ? (
+        <Sequence
+          from={12}
+          durationInFrames={Math.min(76, timeline.totalFrames - 12)}
+        >
+          <Audio
+            src={staticFile(sfx.chimeWarm)}
+            volume={0.28 * master * sfxScale}
+          />
+        </Sequence>
+      ) : null}
 
       {/* Deep, Clean Aerial Whooshes during Camera Flights */}
       {whooshFrames.map((fromFrame, idx) => (
-        <Sequence key={`whoosh-${idx}`} from={fromFrame} durationInFrames={68}>
+        <Sequence
+          key={`whoosh-${idx}`}
+          from={fromFrame}
+          durationInFrames={Math.min(68, timeline.totalFrames - fromFrame)}
+        >
           <Audio
             src={staticFile(sfx.whooshDeep)}
             volume={0.56 * master * sfxScale}
@@ -112,9 +140,13 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
         </Sequence>
       ))}
 
-      {/* Soft, Refined Pops when Photo Cards & Red Mystery Pin Appear */}
+      {/* Soft, Refined Pops when Photo Cards & Pins Appear */}
       {popFrames.map((fromFrame, idx) => (
-        <Sequence key={`pop-${idx}`} from={fromFrame} durationInFrames={14}>
+        <Sequence
+          key={`pop-${idx}`}
+          from={fromFrame}
+          durationInFrames={Math.min(14, timeline.totalFrames - fromFrame)}
+        >
           <Audio
             src={staticFile(sfx.popSoft)}
             volume={0.62 * master * sfxScale}
@@ -122,13 +154,15 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
         </Sequence>
       ))}
 
-      {/* Warm Closing Chime on Outro Question */}
-      <Sequence from={TIMELINE.outro.ctaInFrame + 2} durationInFrames={84}>
-        <Audio
-          src={staticFile(sfx.chimeWarm)}
-          volume={0.58 * master * sfxScale}
-        />
-      </Sequence>
+      {/* Warm Closing Chime on Outro Card */}
+      {closingChimeFrom < timeline.totalFrames - 4 ? (
+        <Sequence from={closingChimeFrom} durationInFrames={closingChimeDur}>
+          <Audio
+            src={staticFile(sfx.chimeWarm)}
+            volume={0.58 * master * sfxScale}
+          />
+        </Sequence>
+      ) : null}
     </>
   );
 };

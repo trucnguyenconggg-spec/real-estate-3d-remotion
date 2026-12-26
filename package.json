@@ -11,6 +11,7 @@
     "still": "remotion still src/index.ts PhuYenTravelRouteV25 out/preview-v25.png --gl=swangle",
     "fetch-images": "node scripts/fetch-wikimedia-images.mjs",
     "generate-sfx": "node scripts/generate-sfx.mjs",
+    "generate-tts": "node scripts/generate-tts.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

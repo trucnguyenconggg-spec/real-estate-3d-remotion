@@ -4,12 +4,29 @@ on:
   workflow_dispatch:
     inputs:
       composition_id:
-        description: "Ten Composition ID"
+        description: "Composition ID"
         required: true
+        type: string
         default: "PhuYenTravelRouteV25"
-      gl_renderer:
-        description: "Che do WebGL tren CPU runner"
+      config_file:
+        description: "Duong dan file JSON cau hinh video"
+        required: true
+        type: string
+        default: "configs/cu-lao-mai-nha.json"
+      auto_tts:
+        description: "Tu dong cai va chay edge-tts + ffprobe truoc khi render"
         required: false
+        type: boolean
+        default: true
+      voice:
+        description: "Giong doc edge-tts (vi-VN-NamMinhNeural hoac vi-VN-HoaiMyNeural)"
+        required: false
+        type: string
+        default: "vi-VN-NamMinhNeural"
+      gl_renderer:
+        description: "Che do WebGL tren CPU runner (tu fallback sang swiftshader neu loi)"
+        required: false
+        type: string
         default: "swangle"
 
 jobs:
@@ -24,31 +41,99 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
 
-      - name: Install Linux deps for Chromium
+      - name: Install ffmpeg and Linux deps for Chromium
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libgbm1 libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2
+          sudo apt-get install -y -qq \
+            ffmpeg \
+            jq \
+            libgbm1 \
+            libnss3 \
+            libnspr4 \
+            libatk1.0-0 \
+            libatk-bridge2.0-0 \
+            libcups2 \
+            libdrm2 \
+            libxkbcommon0 \
+            libxcomposite1 \
+            libxdamage1 \
+            libxfixes3 \
+            libxrandr2 \
+            libpango-1.0-0 \
+            libcairo2
           sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2
+
+      - name: Setup Python and install edge-tts
+        if: ${{ inputs.auto_tts }}
+        run: |
+          python3 -m pip install --upgrade pip --quiet
+          python3 -m pip install --upgrade edge-tts --quiet
+          edge-tts --version || python3 -m edge_tts --version
 
       - name: Install npm packages
         run: npm ci || npm install --no-audit --no-fund
 
+      - name: Resolve config metadata and run auto TTS + ffprobe duration sync
+        id: meta
+        env:
+          CONFIG_FILE: ${{ inputs.config_file }}
+          AUTO_TTS: ${{ inputs.auto_tts }}
+          VOICE: ${{ inputs.voice }}
+        run: |
+          mkdir -p out
+          BASE_NAME=$(basename "$CONFIG_FILE" .json)
+          echo "config_name=${BASE_NAME}" >> "$GITHUB_OUTPUT"
+
+          if [ "$AUTO_TTS" = "true" ]; then
+            node scripts/generate-tts.mjs \
+              --config "$CONFIG_FILE" \
+              --voice "$VOICE" \
+              --props-out out/render-props.json
+          else
+            node scripts/generate-tts.mjs \
+              --config "$CONFIG_FILE" \
+              --skip-tts \
+              --props-out out/render-props.json
+          fi
+
       - name: Render video MP4
         env:
           COMP: ${{ inputs.composition_id }}
+          CONFIG_FILE: ${{ inputs.config_file }}
+          CONFIG_NAME: ${{ steps.meta.outputs.config_name }}
           GL: ${{ inputs.gl_renderer }}
         run: |
           mkdir -p out
-          OUT="out/${COMP}.mp4"
+          rm -f out/*.mp4
+          OUT="out/${CONFIG_NAME}.mp4"
+          PROPS_JSON=$(jq -c . out/render-props.json)
+          echo "Rendering ${COMP} -> ${OUT}"
+          echo "Props: ${PROPS_JSON}"
+
           sed -i 's/setConcurrency([0-9]*)/setConcurrency(2)/g' remotion.config.* 2>/dev/null || true
-          npx remotion render "$COMP" "$OUT" --gl="$GL" --concurrency=2 || \
-          npx remotion render "$COMP" "$OUT" --gl=swiftshader --concurrency=2
+
+          if ! npx remotion render src/index.ts "$COMP" "$OUT" \
+            --props="$PROPS_JSON" \
+            --gl="$GL" \
+            --concurrency=2 \
+            --codec=h264 \
+            --pixel-format=yuv420p; then
+            echo "Primary GL renderer (${GL}) failed; retrying with --gl=swiftshader..."
+            npx remotion render src/index.ts "$COMP" "$OUT" \
+              --props="$PROPS_JSON" \
+              --gl=swiftshader \
+              --concurrency=2 \
+              --codec=h264 \
+              --pixel-format=yuv420p
+          fi
+
           ls -lh "$OUT"
 
       - name: Upload MP4 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: remotion-${{ inputs.composition_id }}
+          name: video-${{ steps.meta.outputs.config_name }}
           path: out/*.mp4
           retention-days: 7

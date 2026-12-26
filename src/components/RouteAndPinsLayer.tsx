@@ -3,7 +3,7 @@ import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "re
 import { MapPin } from "lucide-react";
 import type { TravelRouteConfig } from "../types/config";
 import type { MapProjectionSnapshot, ScreenPoint } from "./MapScene3D";
-import { clamp, TIMELINE } from "../utils/timeline";
+import { buildTimeline, clamp } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
 
 interface RouteAndPinsLayerProps {
@@ -67,7 +67,7 @@ function buildRangePath(
 
 /**
  * Computes heading angle in degrees (0 = pointing right, -90 = pointing up/north)
- * at normalized progress `t` along the screen-projected spline so the motorcycle rotates smoothly into turns.
+ * at normalized progress `t` along the screen-projected spline so the vehicle rotates smoothly into turns.
  */
 function computeTangentAngleDeg(points: ScreenPoint[], t: number): number {
   const delta = 0.018;
@@ -116,8 +116,9 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const timeline = React.useMemo(() => buildTimeline(config), [config]);
 
-  if (!projection.ready) return null;
+  if (!projection.ready || timeline.stops.length === 0) return null;
 
   const {
     routePoints,
@@ -130,13 +131,16 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
     pitch,
   } = projection;
 
-  // Hook subtle dashed coastline preview (0-4s)
-  const hookGhostOpacity = interpolate(
-    frame,
-    [12, 36, 102, 124],
-    [0, 0.45, 0.45, 0],
-    clamp
-  );
+  // Hook subtle dashed coastline preview (only when Hook uses map visualType)
+  const hookGhostOpacity =
+    config.hook.visualType === "photo"
+      ? 0
+      : interpolate(
+          frame,
+          [12, 36, Math.max(40, timeline.hook.end - 18), timeline.hook.end + 4],
+          [0, 0.45, 0.45, 0],
+          clamp
+        );
   const fullPathD = buildRangePath(routePoints, 0, 1);
 
   // Split active drawn route [0..routeProgress] into:
@@ -167,19 +171,19 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
     }
   }
 
-  // Exact GPS motorcycle head position & smooth heading angle (100% synced with routeProgress!)
+  // Exact GPS marker head position & smooth heading angle (100% synced with routeProgress!)
+  const firstArrive = timeline.stops[0].arriveFrame;
   const showMotorcycle =
-    frame >= TIMELINE.stops[0].arriveFrame - 4 &&
-    frame < TIMELINE.outro.start + 14;
+    frame >= firstArrive - 4 && frame < timeline.outro.start + 14;
   const motoPos = evalScreenAt(routePoints, routeProgress);
   const motoAngleDeg = computeTangentAngleDeg(routePoints, routeProgress);
   const motoOpacity = interpolate(
     frame,
     [
-      TIMELINE.stops[0].arriveFrame - 4,
-      TIMELINE.stops[0].arriveFrame + 6,
-      TIMELINE.outro.start,
-      TIMELINE.outro.start + 14,
+      firstArrive - 4,
+      firstArrive + 6,
+      timeline.outro.start,
+      timeline.outro.start + 14,
     ],
     [0, 1, 1, 0],
     clamp
@@ -188,17 +192,20 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
   // Animated dash flow offset
   const dashFlow = -(frame * 5.0);
 
-  // Outro state & offshore glowing RED "?" mystery pin [13.2856, 109.3358]
-  const isOutro = frame >= TIMELINE.outro.start + 8;
+  // Outro state & optional offshore glowing RED "?" mystery pin
+  const isOutro = frame >= timeline.outro.start + 8;
   const outroLabelOpacity = interpolate(
     frame,
-    [TIMELINE.outro.start + 18, TIMELINE.outro.start + 38],
+    [timeline.outro.start + 18, timeline.outro.start + 38],
     [0, 1],
     clamp
   );
 
-  const mysteryAge = frame - TIMELINE.outro.mysteryPinFrame;
-  const showMysteryPin = mysteryAge >= 0;
+  const mysteryPin = config.outro.mysteryPin;
+  const mysteryAge = frame - timeline.outro.mysteryPinFrame;
+  const showMysteryPin = Boolean(
+    mysteryPin && mysteryPinPoint && mysteryAnchorPoint && mysteryAge >= 0
+  );
   const mysterySpring = spring({
     frame: Math.max(0, mysteryAge),
     fps,
@@ -207,11 +214,11 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
   const mysteryScale = interpolate(mysterySpring, [0, 1], [0.2, 1]);
   const mysteryPulse = 0.78 + 0.22 * Math.sin(frame * 0.22);
 
-  // Curved dashed arc from Cầu An Hải / Ô Loan out to the offshore mystery island
-  const mysteryArcMidX = (mysteryAnchorPoint.x + mysteryPinPoint.x) / 2;
-  const mysteryArcMidY =
-    (mysteryAnchorPoint.y + mysteryPinPoint.y) / 2 - 48;
-  const mysteryArcD = `M ${mysteryAnchorPoint.x.toFixed(1)} ${mysteryAnchorPoint.y.toFixed(1)} Q ${mysteryArcMidX.toFixed(1)} ${mysteryArcMidY.toFixed(1)} ${mysteryPinPoint.x.toFixed(1)} ${mysteryPinPoint.y.toFixed(1)}`;
+  // Curved dashed arc from anchor out to offshore mystery island (when configured)
+  const mysteryArcD =
+    mysteryAnchorPoint && mysteryPinPoint
+      ? `M ${mysteryAnchorPoint.x.toFixed(1)} ${mysteryAnchorPoint.y.toFixed(1)} Q ${((mysteryAnchorPoint.x + mysteryPinPoint.x) / 2).toFixed(1)} ${((mysteryAnchorPoint.y + mysteryPinPoint.y) / 2 - 48).toFixed(1)} ${mysteryPinPoint.x.toFixed(1)} ${mysteryPinPoint.y.toFixed(1)}`
+      : "";
 
   return (
     <div
@@ -352,9 +359,10 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
         ) : null}
       </svg>
 
-      {/* 6 Coordinate Pins + 3D Ground-Projected Radar Pulse Waves */}
+      {/* Coordinate Pins + 3D Ground-Projected Radar Pulse Waves */}
       {stops.map(({ stop, point }, idx) => {
-        const sched = TIMELINE.stops[idx];
+        const sched = timeline.stops[idx];
+        if (!sched) return null;
         const revealFrame = sched.arriveFrame - 6;
         if (frame < revealFrame) return null;
 
@@ -394,8 +402,9 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
 
         const pinHover = isActiveStop ? Math.sin(frame * 0.14) * 5 : 0;
 
-        // In Outro, keep all 6 labels cleanly on the LEFT (inland) so the RIGHT (offshore) is wide open for the Red Mystery "?" Pin!
-        const outroSide = idx === 0 || idx === 5 ? "right" : "left";
+        // In Outro, keep labels neatly offset so offshore mystery pin or route stays clear
+        const outroSide =
+          idx === 0 || idx === stops.length - 1 ? "right" : "left";
 
         return (
           <div
@@ -652,8 +661,8 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
         </div>
       ) : null}
 
-      {/* OUTRO OFFSHORE GLOWING RED MYSTERY PIN "?" at [13.2856, 109.3358] */}
-      {showMysteryPin ? (
+      {/* OUTRO OFFSHORE GLOWING RED MYSTERY PIN "?" (when configured) */}
+      {showMysteryPin && mysteryPin && mysteryPinPoint ? (
         <div
           style={{
             position: "absolute",
@@ -718,7 +727,7 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {config.outro.mysteryPin.label}
+              {mysteryPin.label}
             </div>
 
             <div
@@ -747,7 +756,7 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
                   textShadow: "0 2px 8px rgba(0, 0, 0, 0.55)",
                 }}
               >
-                {config.outro.mysteryPin.symbol}
+                {mysteryPin.symbol}
               </span>
             </div>
           </div>

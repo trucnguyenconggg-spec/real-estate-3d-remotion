@@ -47,28 +47,67 @@ export interface MysteryPinConfig {
   label: string;
 }
 
+export interface NarrationSegment {
+  id: string;
+  phase?: "hook" | "waypoint" | "outro";
+  waypointIndex?: number;
+  text: string;
+  startSec?: number;
+  endSec?: number;
+}
+
+export interface HookConfig {
+  visualType?: "map" | "photo";
+  durationSec?: number;
+  image?: string;
+  imageCredit?: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  note: string;
+}
+
+export interface AudioConfig {
+  enabled: boolean;
+  masterVolume: number;
+  ambientVolume: number;
+  ambientVolumeWithVoiceover: number;
+  voiceoverPath: string;
+  voiceover?: string;
+  bgm?: string;
+  voiceVolume?: number;
+  bgmVolumeWhenVoice?: number;
+  sfx: {
+    whooshDeep: string;
+    popSoft: string;
+    chimeWarm: string;
+    ambientOcean: string;
+  };
+}
+
 export interface TravelRouteConfig {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  template?: string;
   video: {
     id: string;
     width: number;
     height: number;
     fps: number;
     durationInSeconds: number;
+    /** Original authored duration before dynamic TTS/ffprobe override */
+    baseDurationInSeconds?: number;
   };
   chrome: {
     topLeftLabel: string;
     topRightLabel: string;
   };
-  hook: {
-    eyebrow: string;
-    title: string;
-    subtitle: string;
-    note: string;
-  };
+  hook: HookConfig;
   outro: {
     badge: string;
     question: string;
-    mysteryPin: MysteryPinConfig;
+    mysteryPin?: MysteryPinConfig;
   };
   theme: {
     primaryGold: string;
@@ -89,24 +128,27 @@ export interface TravelRouteConfig {
       exaggeration: number;
     };
     overviewCenter: LatLngTuple;
+    overviewZoom?: number;
     outroCenter: LatLngTuple;
+    outroZoom?: number;
   };
   routeWaypoints: LatLngTuple[];
   stops: RouteStopConfig[];
+  waypoints?: RouteStopConfig[];
+  narration?: NarrationSegment[];
   keywords: KeywordSubtitleItem[];
-  audio: {
-    enabled: boolean;
-    masterVolume: number;
-    ambientVolume: number;
-    ambientVolumeWithVoiceover: number;
-    voiceoverPath: string;
-    sfx: {
-      whooshDeep: string;
-      popSoft: string;
-      chimeWarm: string;
-      ambientOcean: string;
-    };
-  };
+  audio: AudioConfig;
 }
+
+export type RawTravelRouteConfig = Omit<
+  TravelRouteConfig,
+  "stops" | "audio"
+> & {
+  stops?: RouteStopConfig[];
+  waypoints?: RouteStopConfig[];
+  audio?: Partial<AudioConfig> & {
+    sfx?: Partial<AudioConfig["sfx"]>;
+  };
+};
 
 export const projectConfig = rawConfig as TravelRouteConfig;
