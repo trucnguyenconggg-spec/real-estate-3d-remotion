@@ -1,0 +1,166 @@
+{
+  "video": {
+    "id": "RealEstateLocation3D",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationInSeconds": 35
+  },
+  "project": {
+    "badge": "PHÚ YÊN • VIỆT NAM",
+    "title": "HÒN YẾN",
+    "subtitle": "TUYỆT TÁC BẤT ĐỘNG SẢN VEN BIỂN",
+    "tagline": "Vị trí kim cương • Tầm nhìn rạn san hô nguyên sơ",
+    "brandName": "AURA LAND LUXURY",
+    "brandTag": "PRIVATE COLLECTION"
+  },
+  "theme": {
+    "primaryGold": "#F5C451",
+    "brightGold": "#FFE699",
+    "accentCyan": "#38BDF8",
+    "accentEmerald": "#34D399",
+    "darkBg": "#060B14",
+    "glassBg": "rgba(9, 16, 30, 0.62)",
+    "glassBorder": "rgba(255, 255, 255, 0.22)"
+  },
+  "location": {
+    "name": "Quỹ đất Hòn Yến",
+    "coordinates": [13.2145, 109.2885],
+    "elevationLabel": "13.2145° N • 109.2885° E",
+    "extrusionHeight": 78,
+    "parcelPolygon": [
+      [13.21506, 109.28792],
+      [13.21514, 109.28902],
+      [13.21402, 109.28914],
+      [13.21392, 109.28802],
+      [13.21506, 109.28792]
+    ]
+  },
+  "map": {
+    "tileUrl": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "attribution": "Esri World Imagery",
+    "camera": {
+      "startZoom": 9.0,
+      "arrivalZoom": 16.35,
+      "orbitZoom": 14.85,
+      "startPitch": 14,
+      "arrivalPitch": 62,
+      "orbitPitch": 58,
+      "startBearing": -36,
+      "arrivalBearing": 16,
+      "orbitEndBearing": 124
+    }
+  },
+  "connectivity": {
+    "headerBadge": "KẾT NỐI TÂM ĐIỂM",
+    "headerTitle": "Liên Kết Vùng Hoàn Hảo",
+    "amenities": [
+      {
+        "id": "hon-yen-beach",
+        "name": "Bãi Biển Hòn Yến",
+        "minutes": "2 phút",
+        "distance": "620m",
+        "coordinates": [13.2178, 109.2932],
+        "icon": "waves",
+        "color": "#38BDF8"
+      },
+      {
+        "id": "an-hoa-village",
+        "name": "Làng Chài An Hòa",
+        "minutes": "4 phút",
+        "distance": "750m",
+        "coordinates": [13.2094, 109.2842],
+        "icon": "compass",
+        "color": "#F5C451"
+      },
+      {
+        "id": "coastal-boulevard",
+        "name": "Trục Ven Biển Tuy An",
+        "minutes": "5 phút",
+        "distance": "880m",
+        "coordinates": [13.2192, 109.2818],
+        "icon": "navigation",
+        "color": "#34D399"
+      }
+    ]
+  },
+  "showcase": {
+    "headerBadge": "KHÔNG GIAN THỰC TẾ",
+    "headerTitle": "Tầm Nhìn Triệu Đô",
+    "photos": [
+      {
+        "src": "images/hon-yen-aerial.jpg",
+        "tag": "VIEW BIỂN TRỰC DIỆN",
+        "title": "Toàn cảnh bán đảo Hòn Yến",
+        "caption": "Sở hữu đường bờ biển riêng với làn nước ngọc bích và rạn san hô quý hiếm"
+      },
+      {
+        "src": "images/hon-yen-sunset.jpg",
+        "tag": "TIỀM NĂNG RESORT 5★",
+        "title": "Hoàng hôn vịnh san hô",
+        "caption": "Điểm đến check-in biểu tượng của Phú Yên với lượng khách du lịch tăng trưởng mạnh"
+      },
+      {
+        "src": "images/hon-yen-villa.jpg",
+        "tag": "HẠ TẦNG ĐỒNG BỘ",
+        "title": "Định hướng biệt thự nghỉ dưỡng",
+        "caption": "Lý tưởng phát triển Boutique Villa, Homestay cao cấp hoặc tích sản dài hạn"
+      }
+    ]
+  },
+  "specs": {
+    "sectionBadge": "THÔNG SỐ ĐẦU TƯ",
+    "headline": "QUỸ ĐẤT VÀNG HÒN YẾN",
+    "subheadline": "Sản phẩm giới hạn • Mặt tiền biển trực diện",
+    "items": [
+      {
+        "id": "area",
+        "label": "Diện tích",
+        "value": 1250,
+        "prefix": "",
+        "suffix": " m²",
+        "decimals": 0,
+        "note": "Mặt tiền biển rộng 28m",
+        "icon": "maximize"
+      },
+      {
+        "id": "legal",
+        "label": "Pháp lý",
+        "value": 100,
+        "prefix": "Sổ đỏ thổ cư ",
+        "suffix": "%",
+        "decimals": 0,
+        "note": "Sở hữu lâu dài • Công chứng ngay",
+        "icon": "shield"
+      },
+      {
+        "id": "price",
+        "label": "Giá đầu tư",
+        "value": 18.5,
+        "prefix": "",
+        "suffix": " Tỷ",
+        "decimals": 1,
+        "note": "Chỉ ~14,8 triệu / m² đất biển",
+        "icon": "gem"
+      }
+    ],
+    "cta": {
+      "buttonText": "LIÊN HỆ XEM ĐẤT NGAY",
+      "hotline": "0908 888 999",
+      "subtext": "Nhận bản đồ quy hoạch & bảng tính dòng tiền chi tiết"
+    }
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.9,
+    "ambientVolume": 0.22,
+    "sfx": {
+      "whooshFlyIn": "sfx/whoosh-flyin.wav",
+      "whooshSoft": "sfx/whoosh-soft.wav",
+      "beamLaunch": "sfx/beam-launch.wav",
+      "pinPop": "sfx/pin-pop.wav",
+      "chimeLuxury": "sfx/chime-luxury.wav",
+      "ambientBed": "sfx/ambient-bed.wav"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+.remotion/
+out/scene*.png
+out/preview.png
+out/bench.mp4
+out/part*.mp4
+out/concat.txt
+.DS_Store
+*.log
