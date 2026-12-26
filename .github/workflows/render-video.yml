@@ -1,0 +1,54 @@
+name: Render Remotion Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition_id:
+        description: "Ten Composition ID"
+        required: true
+        default: "PhuYenTravelRouteV25"
+      gl_renderer:
+        description: "Che do WebGL tren CPU runner"
+        required: false
+        default: "swangle"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Linux deps for Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgbm1 libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2
+          sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2
+
+      - name: Install npm packages
+        run: npm ci || npm install --no-audit --no-fund
+
+      - name: Render video MP4
+        env:
+          COMP: ${{ inputs.composition_id }}
+          GL: ${{ inputs.gl_renderer }}
+        run: |
+          mkdir -p out
+          OUT="out/${COMP}.mp4"
+          sed -i 's/setConcurrency([0-9]*)/setConcurrency(2)/g' remotion.config.* 2>/dev/null || true
+          npx remotion render "$COMP" "$OUT" --gl="$GL" --concurrency=2 || \
+          npx remotion render "$COMP" "$OUT" --gl=swiftshader --concurrency=2
+          ls -lh "$OUT"
+
+      - name: Upload MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotion-${{ inputs.composition_id }}
+          path: out/*.mp4
+          retention-days: 7
