@@ -3,47 +3,30 @@ import rawConfig from "../../config.json";
 export type LatLngTuple = [number, number]; // [lat, lng]
 export type LngLatTuple = [number, number]; // [lng, lat] for MapLibre GL JS
 
-export type AmenityIconName =
-  | "waves"
-  | "compass"
-  | "navigation"
-  | "map-pin"
-  | "plane"
-  | "building"
-  | "coffee"
-  | "sparkles";
+export interface StopCameraConfig {
+  zoom: number;
+  pitch: number;
+  bearingStart: number;
+  bearingEnd: number;
+}
 
-export type SpecIconName = "maximize" | "shield" | "gem" | "trending-up" | "award";
-
-export interface AmenityConfig {
+export interface RouteStopConfig {
   id: string;
+  order: number;
+  legBadge: string;
   name: string;
-  minutes: string;
-  distance: string;
-  coordinates: LatLngTuple;
-  icon: AmenityIconName;
-  color: string;
-}
-
-export interface ShowcasePhotoConfig {
-  src: string;
-  tag: string;
-  title: string;
+  shortName: string;
+  time: string;
   caption: string;
+  coordinates: LatLngTuple;
+  routeWaypointIndex: number;
+  image: string;
+  imageCredit: string;
+  color: string;
+  camera: StopCameraConfig;
 }
 
-export interface SpecItemConfig {
-  id: string;
-  label: string;
-  value: number;
-  prefix: string;
-  suffix: string;
-  decimals: number;
-  note: string;
-  icon: SpecIconName;
-}
-
-export interface RealEstateConfig {
+export interface TravelRouteConfig {
   video: {
     id: string;
     width: number;
@@ -51,79 +34,53 @@ export interface RealEstateConfig {
     fps: number;
     durationInSeconds: number;
   };
-  project: {
-    badge: string;
+  chrome: {
+    topLeftLabel: string;
+    topRightLabel: string;
+  };
+  hook: {
+    eyebrow: string;
     title: string;
     subtitle: string;
-    tagline: string;
-    brandName: string;
-    brandTag: string;
+    note: string;
+  };
+  outro: {
+    badge: string;
+    ctaTitle: string;
+    question: string;
   };
   theme: {
     primaryGold: string;
     brightGold: string;
     accentCyan: string;
     accentEmerald: string;
+    accentCoral: string;
     darkBg: string;
-    glassBg: string;
-    glassBorder: string;
-  };
-  location: {
-    name: string;
-    coordinates: LatLngTuple;
-    elevationLabel: string;
-    extrusionHeight: number;
-    parcelPolygon: LatLngTuple[];
   };
   map: {
     tileUrl: string;
     attribution: string;
-    camera: {
-      startZoom: number;
-      arrivalZoom: number;
-      orbitZoom: number;
-      startPitch: number;
-      arrivalPitch: number;
-      orbitPitch: number;
-      startBearing: number;
-      arrivalBearing: number;
-      orbitEndBearing: number;
+    terrain: {
+      tileUrl: string;
+      encoding: "terrarium" | "mapbox";
+      exaggeration: number;
     };
+    overviewCenter: LatLngTuple;
+    outroCenter: LatLngTuple;
   };
-  connectivity: {
-    headerBadge: string;
-    headerTitle: string;
-    amenities: AmenityConfig[];
-  };
-  showcase: {
-    headerBadge: string;
-    headerTitle: string;
-    photos: ShowcasePhotoConfig[];
-  };
-  specs: {
-    sectionBadge: string;
-    headline: string;
-    subheadline: string;
-    items: SpecItemConfig[];
-    cta: {
-      buttonText: string;
-      hotline: string;
-      subtext: string;
-    };
-  };
+  routeWaypoints: LatLngTuple[];
+  stops: RouteStopConfig[];
   audio: {
     enabled: boolean;
     masterVolume: number;
     ambientVolume: number;
     sfx: {
-      whooshFlyIn: string;
-      whooshSoft: string;
-      beamLaunch: string;
-      pinPop: string;
-      chimeLuxury: string;
-      ambientBed: string;
+      whooshDeep: string;
+      popSoft: string;
+      chimeWarm: string;
+      ambientOcean: string;
     };
   };
 }
 
-export const projectConfig = rawConfig as RealEstateConfig;
+export const projectConfig = rawConfig as TravelRouteConfig;

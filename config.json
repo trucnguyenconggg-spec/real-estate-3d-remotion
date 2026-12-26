@@ -1,166 +1,168 @@
 {
   "video": {
-    "id": "RealEstateLocation3D",
+    "id": "PhuYenTravelRouteV2",
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "durationInSeconds": 35
+    "durationInSeconds": 42
   },
-  "project": {
-    "badge": "PHÚ YÊN • VIỆT NAM",
-    "title": "HÒN YẾN",
-    "subtitle": "TUYỆT TÁC BẤT ĐỘNG SẢN VEN BIỂN",
-    "tagline": "Vị trí kim cương • Tầm nhìn rạn san hô nguyên sơ",
-    "brandName": "AURA LAND LUXURY",
-    "brandTag": "PRIVATE COLLECTION"
+  "chrome": {
+    "topLeftLabel": "LỘ TRÌNH PHÚ YÊN",
+    "topRightLabel": "Bản đồ vệ tinh 3D"
+  },
+  "hook": {
+    "eyebrow": "NAM → BẮC • 5 ĐIỂM PHẢI ĐẾN",
+    "title": "PHÚ YÊN 2N1Đ",
+    "subtitle": "ĐI 1 LÈO KHÔNG NGƯỢC ĐƯỜNG",
+    "note": "Mũi Điện → Tháp Nghinh Phong → Bãi Xép → Đầm Ô Loan → Gành Đá Đĩa"
+  },
+  "outro": {
+    "badge": "TRỌN VẸN 5 ĐIỂM • NAM → BẮC",
+    "ctaTitle": "LƯU LẠI cho chuyến đi sắp tới!",
+    "question": "Bạn thích tuyến Nam hay tuyến Bắc hơn?"
   },
   "theme": {
     "primaryGold": "#F5C451",
-    "brightGold": "#FFE699",
+    "brightGold": "#FFE8A3",
     "accentCyan": "#38BDF8",
     "accentEmerald": "#34D399",
-    "darkBg": "#060B14",
-    "glassBg": "rgba(9, 16, 30, 0.62)",
-    "glassBorder": "rgba(255, 255, 255, 0.22)"
-  },
-  "location": {
-    "name": "Quỹ đất Hòn Yến",
-    "coordinates": [13.2145, 109.2885],
-    "elevationLabel": "13.2145° N • 109.2885° E",
-    "extrusionHeight": 78,
-    "parcelPolygon": [
-      [13.21506, 109.28792],
-      [13.21514, 109.28902],
-      [13.21402, 109.28914],
-      [13.21392, 109.28802],
-      [13.21506, 109.28792]
-    ]
+    "accentCoral": "#FB923C",
+    "darkBg": "#060C18"
   },
   "map": {
     "tileUrl": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     "attribution": "Esri World Imagery",
-    "camera": {
-      "startZoom": 9.0,
-      "arrivalZoom": 16.35,
-      "orbitZoom": 14.85,
-      "startPitch": 14,
-      "arrivalPitch": 62,
-      "orbitPitch": 58,
-      "startBearing": -36,
-      "arrivalBearing": 16,
-      "orbitEndBearing": 124
+    "terrain": {
+      "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "encoding": "terrarium",
+      "exaggeration": 1.5
+    },
+    "overviewCenter": [13.128, 109.342],
+    "outroCenter": [13.125, 109.345]
+  },
+  "routeWaypoints": [
+    [12.8967, 109.4517],
+    [12.952, 109.406],
+    [13.025, 109.354],
+    [13.1047, 109.3175],
+    [13.151, 109.3025],
+    [13.195, 109.295],
+    [13.238, 109.2805],
+    [13.2786, 109.27],
+    [13.318, 109.285],
+    [13.3542, 109.2936]
+  ],
+  "stops": [
+    {
+      "id": "mui-dien",
+      "order": 1,
+      "legBadge": "CHẶNG 1 • TUYẾN NAM",
+      "name": "Mũi Điện (Đại Lãnh)",
+      "shortName": "Mũi Điện",
+      "time": "05:00",
+      "caption": "05:00 · Đón bình minh sớm nhất đất liền",
+      "coordinates": [12.8967, 109.4517],
+      "routeWaypointIndex": 0,
+      "image": "images/mui-dien.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#FB923C",
+      "camera": {
+        "zoom": 13.7,
+        "pitch": 64,
+        "bearingStart": -30,
+        "bearingEnd": -8
+      }
+    },
+    {
+      "id": "thap-nghinh-phong",
+      "order": 2,
+      "legBadge": "CHẶNG 2 • TUY HÒA",
+      "name": "Tháp Nghinh Phong",
+      "shortName": "Nghinh Phong",
+      "time": "08:30",
+      "caption": "08:30 · Check-in biểu tượng Tuy Hòa",
+      "coordinates": [13.1047, 109.3175],
+      "routeWaypointIndex": 3,
+      "image": "images/thap-nghinh-phong.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#F5C451",
+      "camera": {
+        "zoom": 14.0,
+        "pitch": 62,
+        "bearingStart": -18,
+        "bearingEnd": 4
+      }
+    },
+    {
+      "id": "bai-xep",
+      "order": 3,
+      "legBadge": "CHẶNG 3 • TUYẾN BẮC",
+      "name": "Bãi Xép Phú Yên",
+      "shortName": "Bãi Xép",
+      "time": "10:00",
+      "caption": "10:00 Bãi Xép · 12:00 Ăn hải sản Đầm Ô Loan",
+      "coordinates": [13.195, 109.295],
+      "routeWaypointIndex": 5,
+      "image": "images/bai-xep.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#38BDF8",
+      "camera": {
+        "zoom": 14.0,
+        "pitch": 62,
+        "bearingStart": -12,
+        "bearingEnd": 4
+      }
+    },
+    {
+      "id": "dam-o-loan",
+      "order": 4,
+      "legBadge": "CHẶNG 3 • TUYẾN BẮC",
+      "name": "Đầm Ô Loan",
+      "shortName": "Đầm Ô Loan",
+      "time": "12:00",
+      "caption": "10:00 Bãi Xép · 12:00 Ăn hải sản Đầm Ô Loan",
+      "coordinates": [13.2786, 109.27],
+      "routeWaypointIndex": 7,
+      "image": "images/dam-o-loan.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#34D399",
+      "camera": {
+        "zoom": 13.4,
+        "pitch": 60,
+        "bearingStart": 2,
+        "bearingEnd": 18
+      }
+    },
+    {
+      "id": "ganh-da-dia",
+      "order": 5,
+      "legBadge": "CHẶNG 4 • KỲ QUAN BẮC",
+      "name": "Gành Đá Đĩa",
+      "shortName": "Gành Đá Đĩa",
+      "time": "15:00",
+      "caption": "15:00 · Kỳ quan đá bazan lục giác",
+      "coordinates": [13.3542, 109.2936],
+      "routeWaypointIndex": 9,
+      "image": "images/ganh-da-dia.jpg",
+      "imageCredit": "Ảnh: Wikimedia",
+      "color": "#F5C451",
+      "camera": {
+        "zoom": 14.1,
+        "pitch": 63,
+        "bearingStart": 10,
+        "bearingEnd": 30
+      }
     }
-  },
-  "connectivity": {
-    "headerBadge": "KẾT NỐI TÂM ĐIỂM",
-    "headerTitle": "Liên Kết Vùng Hoàn Hảo",
-    "amenities": [
-      {
-        "id": "hon-yen-beach",
-        "name": "Bãi Biển Hòn Yến",
-        "minutes": "2 phút",
-        "distance": "620m",
-        "coordinates": [13.2178, 109.2932],
-        "icon": "waves",
-        "color": "#38BDF8"
-      },
-      {
-        "id": "an-hoa-village",
-        "name": "Làng Chài An Hòa",
-        "minutes": "4 phút",
-        "distance": "750m",
-        "coordinates": [13.2094, 109.2842],
-        "icon": "compass",
-        "color": "#F5C451"
-      },
-      {
-        "id": "coastal-boulevard",
-        "name": "Trục Ven Biển Tuy An",
-        "minutes": "5 phút",
-        "distance": "880m",
-        "coordinates": [13.2192, 109.2818],
-        "icon": "navigation",
-        "color": "#34D399"
-      }
-    ]
-  },
-  "showcase": {
-    "headerBadge": "KHÔNG GIAN THỰC TẾ",
-    "headerTitle": "Tầm Nhìn Triệu Đô",
-    "photos": [
-      {
-        "src": "images/hon-yen-aerial.jpg",
-        "tag": "VIEW BIỂN TRỰC DIỆN",
-        "title": "Toàn cảnh bán đảo Hòn Yến",
-        "caption": "Sở hữu đường bờ biển riêng với làn nước ngọc bích và rạn san hô quý hiếm"
-      },
-      {
-        "src": "images/hon-yen-sunset.jpg",
-        "tag": "TIỀM NĂNG RESORT 5★",
-        "title": "Hoàng hôn vịnh san hô",
-        "caption": "Điểm đến check-in biểu tượng của Phú Yên với lượng khách du lịch tăng trưởng mạnh"
-      },
-      {
-        "src": "images/hon-yen-villa.jpg",
-        "tag": "HẠ TẦNG ĐỒNG BỘ",
-        "title": "Định hướng biệt thự nghỉ dưỡng",
-        "caption": "Lý tưởng phát triển Boutique Villa, Homestay cao cấp hoặc tích sản dài hạn"
-      }
-    ]
-  },
-  "specs": {
-    "sectionBadge": "THÔNG SỐ ĐẦU TƯ",
-    "headline": "QUỸ ĐẤT VÀNG HÒN YẾN",
-    "subheadline": "Sản phẩm giới hạn • Mặt tiền biển trực diện",
-    "items": [
-      {
-        "id": "area",
-        "label": "Diện tích",
-        "value": 1250,
-        "prefix": "",
-        "suffix": " m²",
-        "decimals": 0,
-        "note": "Mặt tiền biển rộng 28m",
-        "icon": "maximize"
-      },
-      {
-        "id": "legal",
-        "label": "Pháp lý",
-        "value": 100,
-        "prefix": "Sổ đỏ thổ cư ",
-        "suffix": "%",
-        "decimals": 0,
-        "note": "Sở hữu lâu dài • Công chứng ngay",
-        "icon": "shield"
-      },
-      {
-        "id": "price",
-        "label": "Giá đầu tư",
-        "value": 18.5,
-        "prefix": "",
-        "suffix": " Tỷ",
-        "decimals": 1,
-        "note": "Chỉ ~14,8 triệu / m² đất biển",
-        "icon": "gem"
-      }
-    ],
-    "cta": {
-      "buttonText": "LIÊN HỆ XEM ĐẤT NGAY",
-      "hotline": "0908 888 999",
-      "subtext": "Nhận bản đồ quy hoạch & bảng tính dòng tiền chi tiết"
-    }
-  },
+  ],
   "audio": {
     "enabled": true,
     "masterVolume": 0.9,
     "ambientVolume": 0.22,
     "sfx": {
-      "whooshFlyIn": "sfx/whoosh-flyin.wav",
-      "whooshSoft": "sfx/whoosh-soft.wav",
-      "beamLaunch": "sfx/beam-launch.wav",
-      "pinPop": "sfx/pin-pop.wav",
-      "chimeLuxury": "sfx/chime-luxury.wav",
-      "ambientBed": "sfx/ambient-bed.wav"
+      "whooshDeep": "sfx/whoosh-deep.wav",
+      "popSoft": "sfx/pop-soft.wav",
+      "chimeWarm": "sfx/chime-warm.wav",
+      "ambientOcean": "sfx/ambient-ocean.wav"
     }
   }
 }

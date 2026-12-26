@@ -2,6 +2,6 @@ import { Config } from "@remotion/cli/config";
 
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
-// Ensure MapLibre GL JS v5 WebGL2 canvas renders reliably even in headless Linux environments
+// Ensure MapLibre GL JS v5/v6 WebGL2 + 3D AWS Terrain renders reliably on headless Linux
 Config.setChromiumOpenGlRenderer("swangle");
-Config.setConcurrency(2);
+Config.setConcurrency(4);

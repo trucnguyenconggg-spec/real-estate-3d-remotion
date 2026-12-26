@@ -1,79 +1,60 @@
 import React from "react";
 import { Audio, Sequence, staticFile } from "remotion";
-import type { RealEstateConfig } from "../types/config";
+import type { TravelRouteConfig } from "../types/config";
 import { TIMELINE } from "../utils/timeline";
 
 interface AudioLayerProps {
-  config: RealEstateConfig;
+  config: TravelRouteConfig;
 }
 
 export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
-  if (!config.audio.enabled) {
-    return null;
-  }
+  if (!config.audio.enabled) return null;
 
   const master = config.audio.masterVolume;
   const { sfx } = config.audio;
-  const { photos } = config.showcase;
-  const perCardDuration =
-    (TIMELINE.scene3.end - TIMELINE.scene3.start) / Math.max(1, photos.length);
+
+  // Deep velvety aerial whoosh on every camera flight (Hook, Legs 1-4, Outro pullback)
+  const whooshFrames = [
+    4,
+    ...TIMELINE.stops.map((s) => s.legStart + 2),
+    TIMELINE.outro.start + 2,
+  ];
+
+  // Warm soft organic pop synced right as each frosted glass Wikimedia photo card appears
+  const popFrames = TIMELINE.stops.map((s) => s.cardInFrame);
 
   return (
     <>
-      {/* Subtle Ambient Cinematic Pad Bed */}
+      {/* Whisper-soft 42s Warm Coastal Ambient Bed */}
       <Sequence from={0} durationInFrames={TIMELINE.totalFrames}>
         <Audio
-          src={staticFile(sfx.ambientBed)}
+          src={staticFile(sfx.ambientOcean)}
           volume={config.audio.ambientVolume * master}
         />
       </Sequence>
 
-      {/* Scene 1: Deep Cinematic Fly-In Whoosh */}
-      <Sequence from={4} durationInFrames={105}>
-        <Audio src={staticFile(sfx.whooshFlyIn)} volume={0.78 * master} />
+      {/* Subtle Warm Chime on Hook Title Reveal */}
+      <Sequence from={18} durationInFrames={80}>
+        <Audio src={staticFile(sfx.chimeWarm)} volume={0.32 * master} />
       </Sequence>
 
-      {/* Scene 1: Subtle Luxury Chime on 3D Parcel & Title Lock-In */}
-      <Sequence from={TIMELINE.scene1.titleStart + 4} durationInFrames={90}>
-        <Audio src={staticFile(sfx.chimeLuxury)} volume={0.32 * master} />
-      </Sequence>
-
-      {/* Scene 2 Transition Whoosh */}
-      <Sequence from={TIMELINE.scene2.start - 4} durationInFrames={36}>
-        <Audio src={staticFile(sfx.whooshSoft)} volume={0.42 * master} />
-      </Sequence>
-
-      {/* Scene 2: 3 Sequential Beam Launch Sweeps + Frame-Exact Pin Pop SFX */}
-      {TIMELINE.scene2.beams.map((beam, idx) => (
-        <React.Fragment key={idx}>
-          <Sequence from={beam.start} durationInFrames={30}>
-            <Audio src={staticFile(sfx.beamLaunch)} volume={0.46 * master} />
-          </Sequence>
-          <Sequence from={beam.arrive} durationInFrames={18}>
-            <Audio src={staticFile(sfx.pinPop)} volume={0.82 * master} />
-          </Sequence>
-        </React.Fragment>
-      ))}
-
-      {/* Scene 3: Blur Transition + 3D Glass Card Slide Whooshes */}
-      {photos.map((_, idx) => (
-        <Sequence
-          key={`card-sfx-${idx}`}
-          from={Math.round(TIMELINE.scene3.start + idx * perCardDuration)}
-          durationInFrames={34}
-        >
-          <Audio src={staticFile(sfx.whooshSoft)} volume={0.5 * master} />
+      {/* Deep, Clean Aerial Whooshes during Camera Flights */}
+      {whooshFrames.map((fromFrame, idx) => (
+        <Sequence key={`whoosh-${idx}`} from={fromFrame} durationInFrames={68}>
+          <Audio src={staticFile(sfx.whooshDeep)} volume={0.62 * master} />
         </Sequence>
       ))}
 
-      {/* Scene 4: Spec Reveal Transition Whoosh */}
-      <Sequence from={TIMELINE.scene4.start - 4} durationInFrames={36}>
-        <Audio src={staticFile(sfx.whooshSoft)} volume={0.48 * master} />
-      </Sequence>
+      {/* Soft, Refined Pops when Frosted Glass Photo Cards Appear */}
+      {popFrames.map((fromFrame, idx) => (
+        <Sequence key={`pop-${idx}`} from={fromFrame} durationInFrames={14}>
+          <Audio src={staticFile(sfx.popSoft)} volume={0.68 * master} />
+        </Sequence>
+      ))}
 
-      {/* Scene 4: Rich Luxury Closing Chime synced with Glowing CTA Lock-in */}
-      <Sequence from={TIMELINE.scene4.chimeFrame} durationInFrames={96}>
-        <Audio src={staticFile(sfx.chimeLuxury)} volume={0.85 * master} />
+      {/* Warm Closing Chime synced with Outro CTA Card */}
+      <Sequence from={TIMELINE.outro.ctaInFrame + 2} durationInFrames={84}>
+        <Audio src={staticFile(sfx.chimeWarm)} volume={0.65 * master} />
       </Sequence>
     </>
   );

@@ -1,6 +1,6 @@
 import React from "react";
 import { Composition } from "remotion";
-import { RealEstateComposition } from "./RealEstateComposition";
+import { TravelRouteComposition } from "./TravelRouteComposition";
 import { projectConfig } from "./types/config";
 
 export const RemotionRoot: React.FC = () => {
@@ -11,7 +11,7 @@ export const RemotionRoot: React.FC = () => {
     <>
       <Composition
         id={video.id}
-        component={RealEstateComposition}
+        component={TravelRouteComposition}
         durationInFrames={durationInFrames}
         fps={video.fps}
         width={video.width}

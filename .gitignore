@@ -1,9 +1,13 @@
 node_modules/
 .remotion/
+build/
 out/scene*.png
-out/preview.png
+out/v2-*.png
+out/preview*.png
 out/bench.mp4
+out/v2-bench.mp4
 out/part*.mp4
-out/concat.txt
+out/v2-p*.mp4
+out/*concat*.txt
 .DS_Store
 *.log

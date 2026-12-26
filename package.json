@@ -1,13 +1,14 @@
 {
   "name": "real-estate-3d-remotion",
-  "version": "1.0.0",
-  "description": "High-end 3D Real Estate Location Review Video built with Remotion & MapLibre GL JS (9:16, 1080x1920, 30fps)",
+  "version": "2.0.0",
+  "description": "V2: Phu Yen South-to-North 3D Travel Route Video (9:16, 1080x1920, 30fps, 42s) with Remotion, MapLibre GL JS, AWS 3D Terrain & Wikimedia real photography",
   "scripts": {
     "dev": "remotion studio",
     "studio": "remotion studio",
-    "render": "remotion render src/index.ts RealEstateLocation3D out/hon-yen-review-3d.mp4 --gl=swangle",
-    "render:gpu": "remotion render src/index.ts RealEstateLocation3D out/hon-yen-review-3d.mp4 --gl=angle",
-    "still": "remotion still src/index.ts RealEstateLocation3D out/preview.png --gl=swangle",
+    "render": "remotion render src/index.ts PhuYenTravelRouteV2 out/lo-trinh-phu-yen-v2.mp4 --gl=swangle --concurrency=4",
+    "render:gpu": "remotion render src/index.ts PhuYenTravelRouteV2 out/lo-trinh-phu-yen-v2.mp4 --gl=angle --concurrency=4",
+    "still": "remotion still src/index.ts PhuYenTravelRouteV2 out/preview-v2.png --gl=swangle",
+    "fetch-images": "node scripts/fetch-wikimedia-images.mjs",
     "generate-sfx": "node scripts/generate-sfx.mjs",
     "typecheck": "tsc --noEmit"
   },
