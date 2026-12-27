@@ -42,7 +42,6 @@ export interface ProjectedStop {
 
 export interface MapProjectionSnapshot {
   routePoints: ScreenPoint[];
-  dashedRanges: Array<[number, number]>;
   routeProgress: number;
   distanceKm: number;
   isMoving: boolean;
@@ -115,7 +114,6 @@ function projectRouteAndStops(
   map: MapLibreMap,
   config: TravelRouteConfig,
   splinePoints: LngLatTuple[],
-  dashedRanges: Array<[number, number]>,
   sync: { routeProgress: number; distanceKm: number; isMoving: boolean },
   camera: { pitch: number; bearing: number; zoom: number }
 ): MapProjectionSnapshot {
@@ -147,7 +145,6 @@ function projectRouteAndStops(
 
   return {
     routePoints,
-    dashedRanges,
     routeProgress: sync.routeProgress,
     distanceKm: sync.distanceKm,
     isMoving: sync.isMoving,
@@ -254,23 +251,13 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
   const initHandleRef = useRef<number | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
-  const stopWaypointIndices = useMemo(
-    () => config.stops.map((s) => s.routeWaypointIndex),
-    [config.stops]
-  );
-
-  const {
-    points: splinePoints,
-    waypointT,
-    dashedRanges,
-  } = useMemo(
-    () => sampleCoastalSpline(config.routeWaypoints, stopWaypointIndices, 10),
-    [config.routeWaypoints, stopWaypointIndices]
+  const { points: splinePoints, waypointT } = useMemo(
+    () => sampleCoastalSpline(config.routeWaypoints, 10),
+    [config.routeWaypoints]
   );
 
   const [projection, setProjection] = useState<MapProjectionSnapshot>({
     routePoints: [],
-    dashedRanges: [],
     routeProgress: 0,
     distanceKm: 0,
     isMoving: false,
@@ -347,9 +334,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
           right: 0,
         },
       });
-      setProjection(
-        projectRouteAndStops(map, config, splinePoints, dashedRanges, sync, cam)
-      );
+      setProjection(projectRouteAndStops(map, config, splinePoints, sync, cam));
       setMapReady(true);
 
       requestAnimationFrame(() => {
@@ -384,9 +369,9 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       isLoadedRef.current = false;
       setMapReady(false);
     };
-  }, [config, splinePoints, waypointT, dashedRanges, timeline]);
+  }, [config, splinePoints, waypointT, timeline]);
 
-  // 2. Frame-accurate deterministic camera + route/vehicle/stop/mysteryPin projections
+  // 2. Frame-accurate deterministic camera + post-terrain-render pin/route projection sync
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -405,10 +390,16 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     let resolved = false;
     let timer: number | null = null;
 
+    const syncProjection = () => {
+      setProjection(projectRouteAndStops(map, config, splinePoints, sync, cam));
+    };
+
     const done = () => {
       if (resolved) return;
       resolved = true;
       if (timer !== null) window.clearTimeout(timer);
+      // Re-project after terrain DEM tiles finish updating so 3D pin anchors never drift
+      syncProjection();
       if (frameHandle !== null) {
         continueRender(frameHandle);
         frameHandle = null;
@@ -440,16 +431,14 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       },
     });
 
-    setProjection(
-      projectRouteAndStops(map, config, splinePoints, dashedRanges, sync, cam)
-    );
+    syncProjection();
 
     if (isRendering) {
       return () => {
         done();
       };
     }
-  }, [frame, config, mapReady, splinePoints, waypointT, dashedRanges, timeline]);
+  }, [frame, config, mapReady, splinePoints, waypointT, timeline]);
 
   return (
     <div

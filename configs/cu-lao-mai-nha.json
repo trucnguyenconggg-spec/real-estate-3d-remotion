@@ -1,7 +1,7 @@
 {
   "id": "cu-lao-mai-nha",
   "title": "Khám phá Cù Lao Mái Nhà",
-  "subtitle": "Phú Yên cũ · nay thuộc xã Ô Loan, Đắk Lắk",
+  "subtitle": "Phú Yên cũ · Bến cá An Hòa Hải cũ",
   "template": "tour-map",
   "video": {
     "id": "PhuYenTravelRouteV25",
@@ -18,15 +18,15 @@
     "visualType": "photo",
     "durationSec": 3,
     "image": "images/hon-yen.png",
-    "imageCredit": "Ảnh: Tư liệu vùng biển Ô Loan",
-    "eyebrow": "CÙ LAO MÁI NHÀ • XÃ Ô LOAN, ĐẮK LẮK",
+    "imageCredit": "Ảnh: Tư liệu vùng biển Phú Yên",
+    "eyebrow": "CÙ LAO MÁI NHÀ • AN HÒA HẢI CŨ",
     "title": "RA ĐẢO 15 PHÚT",
     "subtitle": "Nước trong thấy cát dưới chân",
-    "note": "Bến cá xã Ô Loan (An Hòa Hải cũ) → Bãi Trước → Bãi Sau & Hồ đá tự nhiên"
+    "note": "Bến cá An Hòa Hải cũ → Bãi Trước → Bãi Sau & Hồ đá tự nhiên"
   },
   "outro": {
     "badge": "ĐỒ CẦN CHUẨN BỊ RA ĐẢO",
-    "question": "Nhớ mang theo nước ngọt, sạc dự phòng và dọn rác trước khi về."
+    "question": "Nhớ mang theo nước ngọt, sạc dự phòng và thu gom sạch rác trước khi về."
   },
   "theme": {
     "primaryGold": "#F5C451",
@@ -61,18 +61,18 @@
   ],
   "waypoints": [
     {
-      "id": "ben-ca-xa-o-loan",
+      "id": "ben-ca-an-hoa-hai",
       "order": 1,
       "legBadge": "CHẶNG 1 • ĐIỂM XUẤT PHÁT",
-      "name": "Bến cá xã Ô Loan (An Hòa Hải cũ)",
-      "shortName": "Bến cá Ô Loan",
+      "name": "Bến cá An Hòa Hải cũ",
+      "shortName": "Bến cá An Hòa Hải",
       "time": "15–20 phút",
       "km": 0.0,
-      "caption": "Đi cano hoặc thuyền từ thôn Phước Đồng ra đảo",
-      "tip": "Xuất phát tại bến cá xã Ô Loan (An Hòa Hải cũ), cách đảo chừng 15–20 phút đi cano.",
+      "caption": "Xuất phát từ bến cá thôn Phước Đồng bằng ca nô hoặc thuyền",
+      "tip": "Đi ca nô hoặc thuyền dân chừng mười lăm đến hai mươi phút là ra tới đảo.",
       "coordinates": [13.2615, 109.2865],
       "routeWaypointIndex": 0,
-      "image": "images/cau-an-hai.jpg",
+      "image": "images/bai-xep.jpg",
       "imageCredit": "Ảnh: Wikimedia",
       "color": "#38BDF8",
       "camera": {
@@ -91,11 +91,11 @@
       "time": "Bơi & lặn",
       "km": 4.8,
       "caption": "Nước trong thấy đáy · Bãi cát · Lặn ngắm san hô",
-      "tip": "Trên đảo gần như chưa có quán xá, giữ nước trong thấy cát dưới chân.",
+      "tip": "Trên đảo gần như chưa có quán xá, nước trong thấy rõ cát dưới chân.",
       "coordinates": [13.2856, 109.3358],
       "routeWaypointIndex": 3,
-      "image": "images/bai-xep.jpg",
-      "imageCredit": "Ảnh: Wikimedia",
+      "image": "images/hon-yen.png",
+      "imageCredit": "Ảnh: Tư liệu vùng biển Phú Yên",
       "color": "#34D399",
       "camera": {
         "zoom": 14.8,
@@ -130,19 +130,19 @@
     {
       "id": "hook",
       "phase": "hook",
-      "text": "Ra đảo 15 phút, nước trong cỡ này thì ở lại luôn chứ về chi."
+      "text": "Ra đảo mười lăm phút, nước trong cỡ này thì ở lại luôn chứ về chi."
     },
     {
-      "id": "ben-ca-o-loan",
+      "id": "ben-ca-an-hoa-hai",
       "phase": "waypoint",
       "waypointIndex": 0,
-      "text": "Từ bến cá xã Ô Loan, chỗ An Hòa Hải cũ đó, đi cano hoặc thuyền ra Cù Lao Mái Nhà chừng mười lăm hai mươi phút."
+      "text": "Từ bến cá An Hòa Hải cũ, đi ca nô ra đảo chừng mười lăm phút."
     },
     {
       "id": "bai-truoc",
       "phase": "waypoint",
       "waypointIndex": 1,
-      "text": "Lên đảo gần như chưa có quán xá. Nước trong thấy cát dưới chân, bơi lặn ngắm san hô hay ngồi ở hồ đá tự nhiên đều hợp."
+      "text": "Lên đảo gần như chưa có quán xá. Nước trong thấy cát dưới chân, bơi lặn ngắm san hô hay ngồi hồ đá đều hợp."
     },
     {
       "id": "bai-sau-cam-trai",
@@ -153,7 +153,7 @@
     {
       "id": "cta",
       "phase": "outro",
-      "text": "Nhớ mang theo nước ngọt, sạc dự phòng và dọn rác trước khi về."
+      "text": "Nhớ mang theo nước ngọt, sạc dự phòng, và thu gom sạch rác trước khi về."
     }
   ],
   "keywords": [
@@ -169,7 +169,7 @@
       "id": "kw-ben-ca",
       "startSec": 3.8,
       "endSec": 10.2,
-      "text": "BẾN CÁ XÃ Ô LOAN",
+      "text": "BẾN CÁ AN HÒA HẢI",
       "variant": "cyan",
       "animation": "slide"
     },
@@ -193,7 +193,7 @@
       "id": "kw-cam-trai",
       "startSec": 20.6,
       "endSec": 26.2,
-      "text": "DỰNG LỀU • BÌNH MINH",
+      "text": "DỰNG LỀU ĐÓN BÌNH MINH",
       "variant": "amber",
       "animation": "pop"
     },
@@ -201,7 +201,7 @@
       "id": "kw-cta",
       "startSec": 27.0,
       "endSec": 31.8,
-      "text": "MANG NƯỚC • DỌN RÁC",
+      "text": "MANG NƯỚC VÀ DỌN RÁC",
       "variant": "white-outline",
       "animation": "pop"
     }

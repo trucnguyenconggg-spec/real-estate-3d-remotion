@@ -8,18 +8,18 @@ import type {
   TravelRouteConfig,
 } from "../types/config";
 
-export const DEFAULT_CONFIG_FILE = "configs/default.json";
+export const DEFAULT_CONFIG_FILE = "configs/cu-lao-mai-nha.json";
 
 const BUNDLED_CONFIGS: Record<string, RawTravelRouteConfig> = {
-  "configs/default.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
-  "default.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
-  "config.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
-  default: defaultConfigRaw as unknown as RawTravelRouteConfig,
   "configs/cu-lao-mai-nha.json":
     cuLaoMaiNhaConfigRaw as unknown as RawTravelRouteConfig,
   "cu-lao-mai-nha.json":
     cuLaoMaiNhaConfigRaw as unknown as RawTravelRouteConfig,
   "cu-lao-mai-nha": cuLaoMaiNhaConfigRaw as unknown as RawTravelRouteConfig,
+  "configs/default.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
+  "default.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
+  "config.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
+  default: defaultConfigRaw as unknown as RawTravelRouteConfig,
 };
 
 export interface ConfigOverrides {
@@ -72,13 +72,18 @@ export function normalizeConfig(
   raw: RawTravelRouteConfig,
   overrides?: ConfigOverrides
 ): TravelRouteConfig {
-  const fallback = defaultConfigRaw as unknown as TravelRouteConfig;
+  const fallback = cuLaoMaiNhaConfigRaw as unknown as TravelRouteConfig;
+  const fallbackStops =
+    (fallback.stops && fallback.stops.length > 0
+      ? fallback.stops
+      : fallback.waypoints) || [];
+
   const stops: RouteStopConfig[] =
     raw.stops && raw.stops.length > 0
       ? raw.stops
       : raw.waypoints && raw.waypoints.length > 0
         ? raw.waypoints
-        : fallback.stops;
+        : fallbackStops;
 
   const fps = raw.video?.fps ?? fallback.video.fps;
   const authoredDuration =
@@ -172,19 +177,28 @@ export async function resolveConfigAsync(
     return normalizeConfig(direct, overrides);
   }
 
-  // Fallback for future configs placed in public/configs/<name>.json
-  try {
-    const res = await fetch(staticFile(key));
-    if (res.ok) {
-      const parsed = (await res.json()) as RawTravelRouteConfig;
-      return normalizeConfig(parsed, overrides);
+  // Dynamic configs generated at runtime (e.g. configs/auto-latest.json mirrored to public/configs/)
+  const candidates = [
+    key,
+    key.startsWith("configs/") ? key : `configs/${key}`,
+  ];
+  for (const candidate of candidates) {
+    try {
+      const res = await fetch(staticFile(candidate));
+      if (res.ok) {
+        const contentType = (res.headers.get("content-type") || "").toLowerCase();
+        if (!contentType.includes("text/html")) {
+          const parsed = (await res.json()) as RawTravelRouteConfig;
+          return normalizeConfig(parsed, overrides);
+        }
+      }
+    } catch {
+      // Try next candidate
     }
-  } catch {
-    // Fall through to default config
   }
 
   console.warn(
-    `[loadConfig] Config "${key}" not found in bundled registry; falling back to "${DEFAULT_CONFIG_FILE}".`
+    `[loadConfig] Config "${key}" not found in bundled registry or public/configs/; falling back to "${DEFAULT_CONFIG_FILE}".`
   );
   return normalizeConfig(BUNDLED_CONFIGS[DEFAULT_CONFIG_FILE], overrides);
 }

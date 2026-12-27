@@ -1,0 +1,25 @@
+# GIỌNG ĐỊA PHƯƠNG PHÚ YÊN (LOCAL VOICE GUIDE)
+
+## 1. Tinh thần kể chuyện
+- Kể chuyện tự nhiên, gần gũi như người bản địa dẫn bạn đi chơi thật ngoài đời.
+- Trung thực, cụ thể, không phô trương, không dùng văn quảng cáo hay tính từ sáo rỗng.
+- Không chê bai thô lỗ hay hạ thấp bất kỳ địa điểm nào; chỉ chia sẻ kinh nghiệm đi lại, ăn uống, trải nghiệm thực tế và tôn trọng môi trường.
+
+## 2. Nhịp đọc chuẩn cho edge-tts (Tiếng Việt)
+- Mỗi câu ngắn gọn, tối đa 15 đến 18 chữ để đọc mượt và dễ nghe trên video dọc 9:16.
+- Ngắt dấu phẩy và dấu chấm đúng nhịp thở tự nhiên.
+- Không viết tắt đơn vị hay ký hiệu trong lời thoại narration:
+  - Viết "mười lăm phút", "hai mươi phút", "ba mươi lăm cây số", "hai ngày một đêm".
+  - Tránh viết "15p", "20'", "35km", "2N1Đ" trong câu đọc.
+- Hook 3 giây đầu đi thẳng vào trải nghiệm thật (tối đa 12 đến 15 chữ), không chào hỏi dài dòng.
+
+## 3. Địa danh & chi tiết thực tế chuẩn
+- Cù Lao Mái Nhà: thuộc vùng biển thôn Phước Đồng, xã An Hòa Hải cũ (Phú Yên cũ).
+- Điểm xuất phát gần nhất ra đảo: Bến cá An Hòa Hải cũ (hoặc Bến cá thôn Phước Đồng).
+- Phương tiện ra đảo: ca nô hoặc thuyền của ngư dân địa phương, đi chừng mười lăm đến hai mươi phút.
+- Trải nghiệm thực tế trên đảo: gần như chưa có quán xá, nước trong thấy cát dưới chân, bơi lặn ngắm san hô ở Bãi Trước, ngồi hồ đá tự nhiên ở Bãi Sau, chiều dựng lều nướng hải sản, sáng đón bình minh sớm.
+- Nhắc nhở văn minh: mang theo nước ngọt, sạc dự phòng, và thu gom sạch rác mang về đất liền.
+
+## 4. Tách bạch lời thoại (narration) và chữ màn hình (keywords)
+- `narration`: câu kể trọn vẹn, tự nhiên để máy đọc.
+- `keywords`: chỉ 3 đến 5 chữ súc tích, làm nổi bật ý chính của từng nhịp, không lặp nguyên câu dài, không dùng từ tiêu cực thô hay sáo rỗng.

@@ -18,7 +18,7 @@
   },
   "outro": {
     "badge": "ĐỐ BẠN BIẾT ĐỊA ĐIỂM NÀY",
-    "question": "Còn 1 hòn đảo cực đẹp ngay gần Ô Loan, bạn nào biết tên không? 👇",
+    "question": "Còn một hòn đảo nước trong ngay gần bờ biển này, bạn nào biết tên không? 👇",
     "mysteryPin": {
       "coordinates": [13.2856, 109.3358],
       "anchorFrom": [13.2878, 109.2665],
@@ -149,13 +149,13 @@
     {
       "id": "cau-an-hai",
       "order": 5,
-      "legBadge": "CHẶNG 5 • ẨM THỰC Ô LOAN",
+      "legBadge": "CHẶNG 5 • HẢI SẢN VEN BIỂN",
       "name": "Cầu An Hải",
       "shortName": "Cầu An Hải",
       "time": "13:00",
       "km": 64.0,
       "caption": "13:00 · Ghé Cầu An Hải ăn hải sản",
-      "tip": "(Tip: Đầm Ô Loan không có gì chơi, cứ chạy thẳng ra đây ăn)",
+      "tip": "Ghé khu vực Cầu An Hải thưởng thức hải sản tươi đánh bắt trong ngày",
       "coordinates": [13.2878, 109.2665],
       "routeWaypointIndex": 9,
       "image": "images/cau-an-hai.jpg",
@@ -235,7 +235,7 @@
       "id": "kw-stop5a",
       "startSec": 27.3,
       "endSec": 29.4,
-      "text": "KHÔNG CÓ GÌ CHƠI",
+      "text": "HẢI SẢN TƯƠI NGON",
       "variant": "amber",
       "animation": "pop"
     },

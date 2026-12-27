@@ -3,18 +3,32 @@ name: Render Remotion Video
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Che do chay (preview: 4 anh + mp3 ~1-2p | audio-only: chi mp3 ~30s | full-render: MP4 day du)"
+        required: true
+        type: choice
+        default: "preview"
+        options:
+          - preview
+          - audio-only
+          - full-render
       composition_id:
         description: "Composition ID"
         required: true
         type: string
         default: "PhuYenTravelRouteV25"
       config_file:
-        description: "Duong dan file JSON cau hinh video"
+        description: "File JSON cau hinh (bo qua neu da dien topic_or_script)"
         required: true
         type: string
         default: "configs/cu-lao-mai-nha.json"
+      topic_or_script:
+        description: "Y tuong / kich ban tho (neu dien, AI tu sinh configs/auto-latest.json)"
+        required: false
+        type: string
+        default: ""
       auto_tts:
-        description: "Tu dong cai va chay edge-tts + ffprobe truoc khi render"
+        description: "Tu dong chay edge-tts + ffprobe truoc khi render"
         required: false
         type: boolean
         default: true
@@ -24,7 +38,7 @@ on:
         type: string
         default: "vi-VN-NamMinhNeural"
       gl_renderer:
-        description: "Che do WebGL tren CPU runner (tu fallback sang swiftshader neu loi)"
+        description: "WebGL tren CPU runner (tu fallback sang swiftshader neu loi)"
         required: false
         type: string
         default: "swangle"
@@ -43,12 +57,15 @@ jobs:
           node-version: "20"
           cache: "npm"
 
-      - name: Install ffmpeg and Linux deps for Chromium
+      - name: Install ffmpeg and jq (all modes)
         run: |
           sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq
+
+      - name: Install Linux deps for Chromium (preview & full-render)
+        if: ${{ inputs.mode != 'audio-only' }}
+        run: |
           sudo apt-get install -y -qq \
-            ffmpeg \
-            jq \
             libgbm1 \
             libnss3 \
             libnspr4 \
@@ -65,44 +82,140 @@ jobs:
             libcairo2
           sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2
 
-      - name: Setup Python and install edge-tts
-        if: ${{ inputs.auto_tts }}
+      - name: Install edge-tts
+        if: ${{ inputs.auto_tts || inputs.mode == 'audio-only' }}
         run: |
           python3 -m pip install --upgrade pip --quiet
           python3 -m pip install --upgrade edge-tts --quiet
           edge-tts --version || python3 -m edge_tts --version
 
-      - name: Install npm packages
-        run: npm ci || npm install --no-audit --no-fund
-
-      - name: Resolve config metadata and run auto TTS + ffprobe duration sync
-        id: meta
+      - name: Resolve active config (AI generate if topic_or_script is provided)
+        id: cfg
         env:
-          CONFIG_FILE: ${{ inputs.config_file }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TOPIC_OR_SCRIPT: ${{ inputs.topic_or_script }}
+          INPUT_CONFIG: ${{ inputs.config_file }}
+        run: |
+          if [ -n "$(printf '%s' "$TOPIC_OR_SCRIPT" | tr -d '[:space:]')" ]; then
+            echo "topic_or_script provided -> generating configs/auto-latest.json via Gemini API..."
+            node scripts/generate-config.mjs --out configs/auto-latest.json
+            ACTIVE_CONFIG="configs/auto-latest.json"
+            FORCE_TTS="true"
+          else
+            ACTIVE_CONFIG="$INPUT_CONFIG"
+            FORCE_TTS="false"
+          fi
+          CONFIG_NAME=$(basename "$ACTIVE_CONFIG" .json)
+          echo "active_config=${ACTIVE_CONFIG}" >> "$GITHUB_OUTPUT"
+          echo "config_name=${CONFIG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "force_tts=${FORCE_TTS}" >> "$GITHUB_OUTPUT"
+          echo "Active config: ${ACTIVE_CONFIG} (${CONFIG_NAME})"
+
+      - name: Generate voiceover (edge-tts) and sync duration (ffprobe)
+        id: tts
+        env:
+          ACTIVE_CONFIG: ${{ steps.cfg.outputs.active_config }}
           AUTO_TTS: ${{ inputs.auto_tts }}
+          MODE: ${{ inputs.mode }}
           VOICE: ${{ inputs.voice }}
+          FORCE_TTS: ${{ steps.cfg.outputs.force_tts }}
         run: |
           mkdir -p out
-          BASE_NAME=$(basename "$CONFIG_FILE" .json)
-          echo "config_name=${BASE_NAME}" >> "$GITHUB_OUTPUT"
+          FORCE_FLAG=""
+          if [ "$FORCE_TTS" = "true" ]; then
+            FORCE_FLAG="--force"
+          fi
 
-          if [ "$AUTO_TTS" = "true" ]; then
+          if [ "$AUTO_TTS" = "true" ] || [ "$MODE" = "audio-only" ]; then
             node scripts/generate-tts.mjs \
-              --config "$CONFIG_FILE" \
+              --config "$ACTIVE_CONFIG" \
               --voice "$VOICE" \
-              --props-out out/render-props.json
+              --props-out out/render-props.json \
+              $FORCE_FLAG
           else
             node scripts/generate-tts.mjs \
-              --config "$CONFIG_FILE" \
+              --config "$ACTIVE_CONFIG" \
               --skip-tts \
               --props-out out/render-props.json
           fi
 
-      - name: Render video MP4
+          # Copy generated mp3 to out/ for audio-only & preview artifact upload
+          VO_ABS=$(node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync(process.env.ACTIVE_CONFIG, "utf8"));
+            const rel = (cfg.audio?.voiceover || cfg.audio?.voiceoverPath || "").replace(/^\.?\//, "");
+            if (rel && fs.existsSync("public/" + rel)) console.log("public/" + rel);
+          ')
+          if [ -n "$VO_ABS" ] && [ -f "$VO_ABS" ]; then
+            cp "$VO_ABS" "out/$(basename "$VO_ABS")"
+            ls -lh "out/$(basename "$VO_ABS")"
+          fi
+
+      - name: Upload Audio Artifact (audio-only mode)
+        if: ${{ inputs.mode == 'audio-only' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-${{ steps.cfg.outputs.config_name }}
+          path: |
+            out/*.mp3
+            out/render-props.json
+          retention-days: 7
+
+      - name: Install npm packages (preview & full-render)
+        if: ${{ inputs.mode != 'audio-only' }}
+        run: npm ci || npm install --no-audit --no-fund
+
+      - name: Render 4 preview stills (preview mode)
+        if: ${{ inputs.mode == 'preview' }}
         env:
           COMP: ${{ inputs.composition_id }}
-          CONFIG_FILE: ${{ inputs.config_file }}
-          CONFIG_NAME: ${{ steps.meta.outputs.config_name }}
+          GL: ${{ inputs.gl_renderer }}
+          TOTAL_FRAMES: ${{ steps.tts.outputs.duration_frames }}
+        run: |
+          mkdir -p out
+          rm -f out/preview-frame-*.png
+          PROPS_JSON=$(jq -c . out/render-props.json)
+          MAX_FRAME=$((TOTAL_FRAMES - 1))
+          if [ "$MAX_FRAME" -lt 1 ]; then MAX_FRAME=900; fi
+
+          echo "Previewing ${COMP} with props: ${PROPS_JSON} (max frame: ${MAX_FRAME})"
+
+          for REQ_FRAME in 30 300 600 900; do
+            F="$REQ_FRAME"
+            if [ "$F" -gt "$MAX_FRAME" ]; then
+              F="$MAX_FRAME"
+            fi
+            OUT_IMG="out/preview-frame-${REQ_FRAME}.png"
+            echo "Rendering still frame=${F} -> ${OUT_IMG}..."
+            if ! npx remotion still src/index.ts "$COMP" "$OUT_IMG" \
+              --frame="$F" \
+              --props="$PROPS_JSON" \
+              --gl="$GL"; then
+              echo "Primary GL renderer (${GL}) failed on frame ${F}; retrying with --gl=swiftshader..."
+              npx remotion still src/index.ts "$COMP" "$OUT_IMG" \
+                --frame="$F" \
+                --props="$PROPS_JSON" \
+                --gl=swiftshader
+            fi
+          done
+
+          ls -lh out/preview-frame-*.png out/*.mp3 2>/dev/null || true
+
+      - name: Upload Preview Artifact (4 stills + mp3)
+        if: ${{ inputs.mode == 'preview' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ steps.cfg.outputs.config_name }}
+          path: |
+            out/preview-frame-*.png
+            out/*.mp3
+          retention-days: 7
+
+      - name: Render full video MP4 (full-render mode)
+        if: ${{ inputs.mode == 'full-render' }}
+        env:
+          COMP: ${{ inputs.composition_id }}
+          CONFIG_NAME: ${{ steps.cfg.outputs.config_name }}
           GL: ${{ inputs.gl_renderer }}
         run: |
           mkdir -p out
@@ -131,9 +244,10 @@ jobs:
 
           ls -lh "$OUT"
 
-      - name: Upload MP4 Artifact
+      - name: Upload MP4 Artifact (full-render mode)
+        if: ${{ inputs.mode == 'full-render' }}
         uses: actions/upload-artifact@v4
         with:
-          name: video-${{ steps.meta.outputs.config_name }}
+          name: video-${{ steps.cfg.outputs.config_name }}
           path: out/*.mp4
           retention-days: 7

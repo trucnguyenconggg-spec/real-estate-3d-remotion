@@ -213,9 +213,23 @@ function main() {
   fs.mkdirSync(path.dirname(propsOutAbs), { recursive: true });
   fs.writeFileSync(propsOutAbs, `${JSON.stringify(propsPayload, null, 2)}\n`, "utf8");
 
+  // Mirror config JSON into public/configs/ so Remotion's browser bundle can fetch dynamic configs
+  const mirrorAbs = path.resolve(
+    cwd,
+    "public",
+    "configs",
+    path.basename(normalizedConfigRel)
+  );
+  fs.mkdirSync(path.dirname(mirrorAbs), { recursive: true });
+  fs.copyFileSync(configAbs, mirrorAbs);
+
+  const voiceoverExists =
+    fs.existsSync(voiceoverAbs) && fs.statSync(voiceoverAbs).size > 0;
+
   appendGithubOutputs({
     config_id: configId,
     voiceover_file: voiceoverRel,
+    voiceover_abs: voiceoverExists ? `public/${voiceoverRel}` : "",
     audio_duration_seconds: audioDurationSec ?? "",
     duration_seconds: durationInSeconds,
     duration_frames: durationInFrames,

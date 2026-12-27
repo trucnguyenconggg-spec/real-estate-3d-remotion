@@ -12,6 +12,7 @@
     "fetch-images": "node scripts/fetch-wikimedia-images.mjs",
     "generate-sfx": "node scripts/generate-sfx.mjs",
     "generate-tts": "node scripts/generate-tts.mjs",
+    "generate-config": "node scripts/generate-config.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

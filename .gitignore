@@ -10,5 +10,7 @@ out/part*.mp4
 out/v2-p*.mp4
 out/*concat*.txt
 out/render-props.json
+out/preview-frame-*.png
+public/configs/
 .DS_Store
 *.log

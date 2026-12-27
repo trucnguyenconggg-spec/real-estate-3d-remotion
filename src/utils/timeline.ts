@@ -257,23 +257,19 @@ export function latLngToLngLat([lat, lng]: LatLngTuple): LngLatTuple {
 export interface SampledRoute {
   points: LngLatTuple[];
   waypointT: number[];
-  /** Normalized [startT, endT] sub-ranges rendered as animated glowing dashed turns/approaches */
-  dashedRanges: Array<[number, number]>;
 }
 
 /**
- * Samples a smooth Catmull-Rom spline along all route waypoints
- * and computes animated dashed approach ranges entering stops for visual variety.
+ * Samples a smooth Catmull-Rom spline along all route waypoints.
  */
 export function sampleCoastalSpline(
   waypoints: LatLngTuple[],
-  stopWaypointIndices: number[],
   samplesPerSegment = 10
 ): SampledRoute {
   const lngLats = waypoints.map(latLngToLngLat);
   const n = lngLats.length;
   if (n < 2) {
-    return { points: lngLats, waypointT: [0], dashedRanges: [] };
+    return { points: lngLats, waypointT: [0] };
   }
 
   const points: LngLatTuple[] = [];
@@ -313,18 +309,7 @@ export function sampleCoastalSpline(
   const totalLen = Math.max(1, points.length - 1);
   const waypointT = waypointIndices.map((idx) => idx / totalLen);
 
-  // Mark the final ~24% approach into each stop (stops 2..N) as animated dashed spur
-  const dashedRanges: Array<[number, number]> = [];
-  for (let i = 1; i < stopWaypointIndices.length; i++) {
-    const prevT = waypointT[stopWaypointIndices[i - 1]] ?? 0;
-    const stopT = waypointT[stopWaypointIndices[i]] ?? 1;
-    const segSpan = stopT - prevT;
-    if (segSpan > 0.001) {
-      dashedRanges.push([stopT - segSpan * 0.24, stopT]);
-    }
-  }
-
-  return { points, waypointT, dashedRanges };
+  return { points, waypointT };
 }
 
 export function evaluateSplineAt(points: LngLatTuple[], t: number): LngLatTuple {

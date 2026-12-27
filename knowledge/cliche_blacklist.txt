@@ -1,0 +1,26 @@
+# DANH SÁCH TỪ CẤM (CLICHE & ROUGH-PHRASE BLACKLIST)
+# Mỗi dòng không bắt đầu bằng # là một cụm từ cấm (so khớp không phân biệt hoa thường).
+# Dùng trực tiếp cho bộ lọc kiểm duyệt trong scripts/generate-config.mjs.
+
+hoang sơ
+thiên đường
+đẹp đến nao lòng
+nhất định phải thử
+bình yên khó tả
+trốn phố
+cực đã
+hứa hẹn
+trải nghiệm khó quên
+ngay hôm nay
+hãy lưu lại
+siêu thực
+cực phẩm
+đáng đồng tiền bát gạo
+chill hết nấc
+chán ngắt
+không đáng đi
+vô vị
+đẹp mê hồn
+đẹp quên lối về
+tuyệt tác thiên nhiên
+check-in triệu view
