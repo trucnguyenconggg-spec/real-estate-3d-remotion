@@ -21,19 +21,19 @@ on:
         description: "File JSON cau hinh (bo qua neu da dien topic_or_script)"
         required: true
         type: string
-        default: "configs/cu-lao-mai-nha.json"
+        default: "configs/ganh-da-dia.json"
       topic_or_script:
-        description: "Y tuong / kich ban tho (neu dien, AI tu sinh configs/auto-latest.json)"
+        description: "Y tuong / kich ban tho (neu dien, AI tu sinh configs/auto-latest.json + out/caption.txt)"
         required: false
         type: string
         default: ""
       auto_tts:
-        description: "Tu dong chay edge-tts + ffprobe truoc khi render"
+        description: "Tu dong chay edge-tts + ffmpeg silenceremove + ffprobe truoc khi render"
         required: false
         type: boolean
         default: true
       voice:
-        description: "Giong doc edge-tts (vi-VN-NamMinhNeural hoac vi-VN-HoaiMyNeural)"
+        description: "Giong doc edge-tts (mac dinh vi-VN-NamMinhNeural toc do +12%)"
         required: false
         type: string
         default: "vi-VN-NamMinhNeural"
@@ -57,10 +57,10 @@ jobs:
           node-version: "20"
           cache: "npm"
 
-      - name: Install ffmpeg and jq (all modes)
+      - name: Install ffmpeg, jq, and curl (all modes)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg jq
+          sudo apt-get install -y -qq ffmpeg jq curl
 
       - name: Install Linux deps for Chromium (preview & full-render)
         if: ${{ inputs.mode != 'audio-only' }}
@@ -96,9 +96,10 @@ jobs:
           TOPIC_OR_SCRIPT: ${{ inputs.topic_or_script }}
           INPUT_CONFIG: ${{ inputs.config_file }}
         run: |
+          mkdir -p out
           if [ -n "$(printf '%s' "$TOPIC_OR_SCRIPT" | tr -d '[:space:]')" ]; then
-            echo "topic_or_script provided -> generating configs/auto-latest.json via Gemini API..."
-            node scripts/generate-config.mjs --out configs/auto-latest.json
+            echo "topic_or_script provided -> generating configs/auto-latest.json + out/caption.txt via Gemini..."
+            node scripts/generate-config.mjs --out configs/auto-latest.json --caption-out out/caption.txt
             ACTIVE_CONFIG="configs/auto-latest.json"
             FORCE_TTS="true"
           else
@@ -111,7 +112,7 @@ jobs:
           echo "force_tts=${FORCE_TTS}" >> "$GITHUB_OUTPUT"
           echo "Active config: ${ACTIVE_CONFIG} (${CONFIG_NAME})"
 
-      - name: Generate voiceover (edge-tts) and sync duration (ffprobe)
+      - name: Generate voiceover (edge-tts + silenceremove) and sync duration (ffprobe)
         id: tts
         env:
           ACTIVE_CONFIG: ${{ steps.cfg.outputs.active_config }}
@@ -130,16 +131,18 @@ jobs:
             node scripts/generate-tts.mjs \
               --config "$ACTIVE_CONFIG" \
               --voice "$VOICE" \
+              --rate=+12% \
               --props-out out/render-props.json \
+              --caption-out out/caption.txt \
               $FORCE_FLAG
           else
             node scripts/generate-tts.mjs \
               --config "$ACTIVE_CONFIG" \
               --skip-tts \
-              --props-out out/render-props.json
+              --props-out out/render-props.json \
+              --caption-out out/caption.txt
           fi
 
-          # Copy generated mp3 to out/ for audio-only & preview artifact upload
           VO_ABS=$(node -e '
             const fs = require("fs");
             const cfg = JSON.parse(fs.readFileSync(process.env.ACTIVE_CONFIG, "utf8"));
@@ -159,6 +162,7 @@ jobs:
           path: |
             out/*.mp3
             out/render-props.json
+            out/caption.txt
           retention-days: 7
 
       - name: Install npm packages (preview & full-render)
@@ -176,16 +180,17 @@ jobs:
           rm -f out/preview-*.png
           PROPS_JSON=$(jq -c . out/render-props.json)
           MAX_FRAME=$((TOTAL_FRAMES - 1))
-          if [ "$MAX_FRAME" -lt 120 ]; then MAX_FRAME=900; fi
+          if [ "$MAX_FRAME" -lt 120 ]; then MAX_FRAME=780; fi
 
-          F1=30
-          F2=$((TOTAL_FRAMES * 22 / 100))
-          F3=$((TOTAL_FRAMES * 48 / 100))
-          F4=$((TOTAL_FRAMES * 74 / 100))
+          # Sample 4 representative frames spanning Hook photo + 3D Map + Photo + 3D Map
+          F1=24
+          F2=$((TOTAL_FRAMES * 16 / 100))
+          F3=$((TOTAL_FRAMES * 50 / 100))
+          F4=$((TOTAL_FRAMES * 82 / 100))
 
           echo "Previewing ${COMP} with props: ${PROPS_JSON} (frames: ${F1}, ${F2}, ${F3}, ${F4} / max ${MAX_FRAME})"
 
-          for PAIR in "1-hook:${F1}" "2-card01:${F2}" "3-card02:${F3}" "4-card03:${F4}"; do
+          for PAIR in "1-hook:${F1}" "2-map3d:${F2}" "3-photo:${F3}" "4-map3d:${F4}"; do
             LABEL="${PAIR%%:*}"
             F="${PAIR##*:}"
             if [ "$F" -gt "$MAX_FRAME" ]; then F="$MAX_FRAME"; fi
@@ -203,9 +208,9 @@ jobs:
             fi
           done
 
-          ls -lh out/preview-*.png out/*.mp3 2>/dev/null || true
+          ls -lh out/preview-*.png out/*.mp3 out/caption.txt 2>/dev/null || true
 
-      - name: Upload Preview Artifact (4 stills + mp3)
+      - name: Upload Preview Artifact (4 stills + mp3 + caption)
         if: ${{ inputs.mode == 'preview' }}
         uses: actions/upload-artifact@v4
         with:
@@ -213,6 +218,7 @@ jobs:
           path: |
             out/preview-*.png
             out/*.mp3
+            out/caption.txt
           retention-days: 7
 
       - name: Render full video MP4 (full-render mode)
@@ -253,5 +259,92 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: video-${{ steps.cfg.outputs.config_name }}
-          path: out/*.mp4
+          path: |
+            out/*.mp4
+            out/caption.txt
           retention-days: 7
+
+      - name: Send results to Telegram (if secrets configured)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: ${{ inputs.mode }}
+          CONFIG_NAME: ${{ steps.cfg.outputs.config_name }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not configured — skipping Telegram notification."
+            exit 0
+          fi
+
+          API_BASE="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
+
+          if [ "$MODE" = "audio-only" ]; then
+            for MP3 in out/*.mp3; do
+              [ -f "$MP3" ] || continue
+              echo "Sending audio $MP3 to Telegram..."
+              curl -fsS -X POST "${API_BASE}/sendAudio" \
+                -F "chat_id=${TELEGRAM_CHAT_ID}" \
+                -F "audio=@${MP3}" \
+                -F "title=${CONFIG_NAME}" \
+                -F "caption=Audio voiceover (${CONFIG_NAME})" >/dev/null
+            done
+
+          elif [ "$MODE" = "preview" ]; then
+            PHOTOS=(out/preview-*.png)
+            if [ -f "${PHOTOS[0]}" ]; then
+              MEDIA_JSON="[]"
+              CURL_ARGS=(-fsS -X POST "${API_BASE}/sendMediaGroup" -F "chat_id=${TELEGRAM_CHAT_ID}")
+              IDX=0
+              for IMG in "${PHOTOS[@]}"; do
+                [ -f "$IMG" ] || continue
+                FIELD="photo${IDX}"
+                CURL_ARGS+=(-F "${FIELD}=@${IMG}")
+                if [ "$IDX" -eq 0 ]; then
+                  MEDIA_JSON=$(jq -c --arg f "attach://${FIELD}" --arg cap "Preview 4 khung hinh (${CONFIG_NAME})" '. + [{"type":"photo","media":$f,"caption":$cap}]' <<< "$MEDIA_JSON")
+                else
+                  MEDIA_JSON=$(jq -c --arg f "attach://${FIELD}" '. + [{"type":"photo","media":$f}]' <<< "$MEDIA_JSON")
+                fi
+                IDX=$((IDX + 1))
+              done
+              CURL_ARGS+=(-F "media=${MEDIA_JSON}")
+              echo "Sending ${IDX} preview stills to Telegram..."
+              curl "${CURL_ARGS[@]}" >/dev/null
+            fi
+
+            for MP3 in out/*.mp3; do
+              [ -f "$MP3" ] || continue
+              echo "Sending preview voiceover $MP3 to Telegram..."
+              curl -fsS -X POST "${API_BASE}/sendAudio" \
+                -F "chat_id=${TELEGRAM_CHAT_ID}" \
+                -F "audio=@${MP3}" \
+                -F "title=${CONFIG_NAME}" \
+                -F "caption=Voiceover preview (${CONFIG_NAME})" >/dev/null
+            done
+
+          elif [ "$MODE" = "full-render" ]; then
+            CAPTION_TEXT="Video hoan chinh: ${CONFIG_NAME}"
+            FULL_CAPTION=""
+            if [ -f "out/caption.txt" ]; then
+              FULL_CAPTION=$(cat out/caption.txt)
+              CAPTION_TEXT=$(head -c 980 out/caption.txt)
+            fi
+
+            for MP4 in out/*.mp4; do
+              [ -f "$MP4" ] || continue
+              echo "Sending full video $MP4 to Telegram..."
+              curl -fsS -X POST "${API_BASE}/sendVideo" \
+                -F "chat_id=${TELEGRAM_CHAT_ID}" \
+                -F "video=@${MP4}" \
+                -F "supports_streaming=true" \
+                -F "caption=${CAPTION_TEXT}" >/dev/null
+            done
+
+            if [ -n "$FULL_CAPTION" ] && [ "${#FULL_CAPTION}" -gt 980 ]; then
+              echo "Sending full caption text to Telegram..."
+              curl -fsS -X POST "${API_BASE}/sendMessage" \
+                --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+                --data-urlencode "text=${FULL_CAPTION}" >/dev/null
+            fi
+          fi
+
+          echo "Telegram delivery complete."

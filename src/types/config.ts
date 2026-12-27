@@ -36,8 +36,60 @@ export interface KeywordSubtitleItem {
   startSec: number;
   endSec: number;
   text: string;
+  highlightWord?: string;
   variant: KeywordVariant;
   animation: KeywordAnimation;
+}
+
+export type ShotVisualType = "photo" | "map3d";
+export type ShotTransitionType = "fade" | "slide-left" | "slide-up" | "zoom";
+export type KenBurnsMotion = "zoom-in" | "zoom-out" | "pan-left" | "pan-right";
+
+export interface ShotDataCard {
+  eyebrow?: string;
+  title: string;
+  metric?: string;
+  detail?: string;
+  accentColor?: string;
+}
+
+export interface ShotCameraConfig {
+  center: LatLngTuple;
+  centerEnd?: LatLngTuple;
+  zoomStart: number;
+  zoomEnd: number;
+  pitchStart: number;
+  pitchEnd: number;
+  bearingStart: number;
+  bearingEnd: number;
+  pinLabel?: string;
+  pinSublabel?: string;
+  pinColor?: string;
+}
+
+export interface ShotConfig {
+  id: string;
+  durationSec: number;
+  type: ShotVisualType;
+  image?: string;
+  imageCredit?: string;
+  kenBurns?: KenBurnsMotion;
+  isHook?: boolean;
+  hookEyebrow?: string;
+  hookTitle?: string;
+  hookSubtitle?: string;
+  camera?: ShotCameraConfig;
+  infoCard?: ShotDataCard;
+  caption: string;
+  highlightWord?: string;
+  transition?: ShotTransitionType;
+  sfx?: "whoosh" | "pop" | "chime" | "none";
+}
+
+export interface CaptionPostConfig {
+  hook: string;
+  description: string;
+  hashtags: string[];
 }
 
 export interface MysteryPinConfig {
@@ -57,6 +109,7 @@ export interface NarrationSegment {
   id: string;
   phase?: "hook" | "waypoint" | "outro";
   waypointIndex?: number;
+  shotIndex?: number;
   text: string;
   prosody?: NarrationProsody;
   startSec?: number;
@@ -82,6 +135,7 @@ export interface AudioConfig {
   voiceoverPath: string;
   voiceover?: string;
   voice?: string;
+  rate?: string;
   bgm?: string;
   voiceVolume?: number;
   bgmVolumeWhenVoice?: number;
@@ -144,8 +198,10 @@ export interface TravelRouteConfig {
   routeWaypoints: LatLngTuple[];
   stops: RouteStopConfig[];
   waypoints?: RouteStopConfig[];
+  shots?: ShotConfig[];
   narration?: NarrationSegment[];
   keywords: KeywordSubtitleItem[];
+  captionPost?: CaptionPostConfig;
   audio: AudioConfig;
 }
 

@@ -67,6 +67,8 @@ function normalizeAudio(
     ambientVolumeWithVoiceover: bgmVolumeWhenVoice,
     voiceoverPath: voiceover,
     voiceover,
+    voice: rawAudio?.voice ?? fallback.voice,
+    rate: rawAudio?.rate ?? fallback.rate,
     bgm,
     voiceVolume: rawAudio?.voiceVolume ?? 1.0,
     bgmVolumeWhenVoice,
@@ -117,7 +119,7 @@ export function normalizeConfig(
   }
 
   const routeWaypoints =
-    raw.template === "single-spot"
+    raw.template === "single-spot" || raw.template === "reels-shots"
       ? raw.routeWaypoints && raw.routeWaypoints.length > 0
         ? raw.routeWaypoints
         : stops.length > 0
@@ -166,8 +168,10 @@ export function normalizeConfig(
     routeWaypoints,
     stops,
     waypoints: raw.waypoints ?? stops,
+    shots: raw.shots,
     narration: raw.narration,
     keywords: raw.keywords ?? [],
+    captionPost: raw.captionPost,
     audio: normalizeAudio(raw.audio, fallback.audio),
   };
 }

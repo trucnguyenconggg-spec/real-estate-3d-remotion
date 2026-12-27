@@ -1,30 +1,32 @@
 #!/usr/bin/env node
 /**
- * AI Multi-Video Config Generator (Gemini API)
+ * AI Multi-Video Reels Config & Social Caption Generator (Gemini API)
  *
- * Reads:
- *   - Raw idea or rough script (`--topic` or env `TOPIC_OR_SCRIPT`)
- *   - `knowledge/phuyen_local_voice.txt`
- *   - `knowledge/cliche_blacklist.txt`
- *   - `knowledge/local-facts.md` (if present)
- *   - `configs/cu-lao-mai-nha.json` (reference schema)
- *
- * Calls Gemini API (`GEMINI_API_KEY`) to produce a validated schema-compliant JSON file
- * at `configs/auto-latest.json` (and mirrors it to `public/configs/auto-latest.json`
- * so Remotion loads it dynamically via `staticFile()`).
+ * - Uses model `gemini-3.5-flash-lite` by default.
+ * - Automatically reads EVERY `.txt` and `.md` file inside `knowledge/`
+ *   (phuyen_local_voice.txt, cliche_blacklist.txt, audience_soul.md, content_backlog.md,
+ *   local-facts.md, script-rules.md, etc.).
+ * - Enforces 70% emotion/spiritual experience - 30% geographic/factual info ratio.
+ * - Structures each 25-30s video into 8-10 short shots (2-3s/shot) alternating
+ *   full-screen real photographs (Ken Burns) and live 3D MapLibre shots.
+ * - Outputs both `configs/auto-latest.json` (mirrored to `public/configs/`)
+ *   and `out/caption.txt` (ready-to-copy TikTok/Reels hook, description & local hashtags).
  *
  * Usage:
- *   GEMINI_API_KEY=... node scripts/generate-config.mjs --topic "Đi Bãi Xép ngắm biển buổi sáng..."
+ *   GEMINI_API_KEY=... node scripts/generate-config.mjs --topic "Gành Đá Đĩa sáng sớm..."
  */
 
 import fs from "node:fs";
 import path from "node:path";
 
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
 function parseArgs(argv) {
   const args = {
     topic: process.env.TOPIC_OR_SCRIPT || "",
     out: "configs/auto-latest.json",
-    model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+    captionOut: "out/caption.txt",
+    model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -33,6 +35,8 @@ function parseArgs(argv) {
       args.topic = argv[++i];
     } else if (token === "--out" && argv[i + 1]) {
       args.out = argv[++i];
+    } else if (token === "--caption-out" && argv[i + 1]) {
+      args.captionOut = argv[++i];
     } else if (token === "--model" && argv[i + 1]) {
       args.model = argv[++i];
     }
@@ -40,11 +44,27 @@ function parseArgs(argv) {
   return args;
 }
 
-function readOptionalFile(absPath) {
-  return fs.existsSync(absPath) ? fs.readFileSync(absPath, "utf8").trim() : "";
+/**
+ * Automatically loads ALL `.txt` and `.md` files in `knowledge/` so every new
+ * brand voice, audience soul, backlog, or blacklist doc is picked up automatically.
+ */
+function loadAllKnowledgeDocs(cwd) {
+  const dir = path.resolve(cwd, "knowledge");
+  if (!fs.existsSync(dir)) return [];
+
+  return fs
+    .readdirSync(dir)
+    .filter((file) => /\.(txt|md)$/i.test(file))
+    .sort((a, b) => a.localeCompare(b, "vi"))
+    .map((file) => ({
+      filename: file,
+      content: fs.readFileSync(path.join(dir, file), "utf8").trim(),
+    }))
+    .filter((doc) => doc.content.length > 0);
 }
 
-function loadBlacklist(absPath) {
+function loadBlacklist(cwd) {
+  const absPath = path.resolve(cwd, "knowledge", "cliche_blacklist.txt");
   if (!fs.existsSync(absPath)) return [];
   return fs
     .readFileSync(absPath, "utf8")
@@ -55,12 +75,13 @@ function loadBlacklist(absPath) {
 
 function listAvailableImages(cwd) {
   const imgDir = path.resolve(cwd, "public", "images");
-  if (!fs.existsSync(imgDir)) return ["images/hon-yen.png"];
+  if (!fs.existsSync(imgDir)) return ["images/ganh-da-dia-hook.jpg"];
   const files = fs
     .readdirSync(imgDir)
     .filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f))
+    .sort()
     .map((f) => `images/${f}`);
-  return files.length > 0 ? files : ["images/hon-yen.png"];
+  return files.length > 0 ? files : ["images/ganh-da-dia-hook.jpg"];
 }
 
 function extractJsonObject(rawText) {
@@ -124,8 +145,7 @@ async function callGemini({ apiKey, model, systemInstruction, userPrompt }) {
   return extractJsonObject(text);
 }
 
-function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
-  const configId = path.basename(outRel, path.extname(outRel));
+function normalizeShots(rawShots, template, availableImages) {
   const imageSet = new Set(availableImages);
   const pickImage = (candidate, fallback) => {
     if (typeof candidate === "string" && imageSet.has(candidate)) {
@@ -134,161 +154,174 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
     return imageSet.has(fallback) ? fallback : availableImages[0];
   };
 
-  const rawWaypoints =
-    Array.isArray(raw.waypoints) && raw.waypoints.length >= 2
-      ? raw.waypoints
-      : Array.isArray(raw.stops) && raw.stops.length >= 2
-        ? raw.stops
-        : template.waypoints;
+  const validTransitions = new Set(["fade", "slide-left", "slide-up", "zoom"]);
+  const validKenBurns = new Set(["zoom-in", "zoom-out", "pan-left", "pan-right"]);
+  const validSfx = new Set(["whoosh", "pop", "chime", "none"]);
 
-  const fallbackColors = ["#38BDF8", "#34D399", "#F5C451", "#FB923C"];
+  const source =
+    Array.isArray(rawShots) && rawShots.length >= 6
+      ? rawShots.slice(0, 10)
+      : template.shots || [];
 
-  const waypoints = rawWaypoints.map((wp, idx) => {
-    const ref = template.waypoints[idx % template.waypoints.length];
-    const coords =
-      Array.isArray(wp.coordinates) &&
-      wp.coordinates.length === 2 &&
-      Number.isFinite(Number(wp.coordinates[0])) &&
-      Number.isFinite(Number(wp.coordinates[1]))
-        ? [Number(wp.coordinates[0]), Number(wp.coordinates[1])]
-        : ref.coordinates;
+  const fallbackCenter = template.map?.overviewCenter || [13.3541, 109.2938];
 
-    return {
-      id: typeof wp.id === "string" && wp.id.trim() ? wp.id.trim() : `stop-${idx + 1}`,
-      order: idx + 1,
-      legBadge:
-        typeof wp.legBadge === "string" && wp.legBadge.trim()
-          ? wp.legBadge.trim()
-          : `CHẶNG ${idx + 1}`,
-      name:
-        typeof wp.name === "string" && wp.name.trim()
-          ? wp.name.trim()
-          : ref.name,
-      shortName:
-        typeof wp.shortName === "string" && wp.shortName.trim()
-          ? wp.shortName.trim()
-          : typeof wp.name === "string"
-            ? wp.name.trim().slice(0, 22)
-            : ref.shortName,
-      time:
-        typeof wp.time === "string" && wp.time.trim()
-          ? wp.time.trim()
-          : ref.time,
-      km: Number.isFinite(Number(wp.km)) ? Number(wp.km) : idx * 4.5,
-      caption:
-        typeof wp.caption === "string" && wp.caption.trim()
-          ? wp.caption.trim()
-          : ref.caption,
-      ...(typeof wp.tip === "string" && wp.tip.trim()
-        ? { tip: wp.tip.trim() }
+  return source.map((s, idx) => {
+    const ref =
+      (template.shots && template.shots[idx % template.shots.length]) || {};
+    const type =
+      idx === 0
+        ? "photo"
+        : s.type === "map3d" || s.type === "photo"
+          ? s.type
+          : idx % 2 === 1
+            ? "map3d"
+            : "photo";
+    const durationSec = Math.max(
+      2.0,
+      Math.min(3.5, Number(s.durationSec) || (idx === 0 ? 2.5 : 2.8))
+    );
+
+    const base = {
+      id: typeof s.id === "string" && s.id.trim() ? s.id.trim() : `shot-${idx + 1}`,
+      durationSec: Number(durationSec.toFixed(2)),
+      type,
+      caption: String(s.caption || ref.caption || "")
+        .trim()
+        .toUpperCase(),
+      ...(typeof s.highlightWord === "string" && s.highlightWord.trim()
+        ? { highlightWord: s.highlightWord.trim().toUpperCase() }
         : {}),
-      coordinates: coords,
-      routeWaypointIndex: idx,
-      image: pickImage(wp.image, ref.image),
-      imageCredit:
-        typeof wp.imageCredit === "string" && wp.imageCredit.trim()
-          ? wp.imageCredit.trim()
-          : "Ảnh: Tư liệu Phú Yên",
-      color:
-        typeof wp.color === "string" && wp.color.startsWith("#")
-          ? wp.color
-          : fallbackColors[idx % fallbackColors.length],
-      camera: {
-        zoom: Number.isFinite(Number(wp.camera?.zoom))
-          ? Number(wp.camera.zoom)
-          : ref.camera.zoom,
-        pitch: Number.isFinite(Number(wp.camera?.pitch))
-          ? Math.min(68, Math.max(52, Number(wp.camera.pitch)))
-          : 62,
-        bearingStart: Number.isFinite(Number(wp.camera?.bearingStart))
-          ? Number(wp.camera.bearingStart)
-          : ref.camera.bearingStart,
-        bearingEnd: Number.isFinite(Number(wp.camera?.bearingEnd))
-          ? Number(wp.camera.bearingEnd)
-          : ref.camera.bearingEnd,
-      },
+      transition: validTransitions.has(s.transition)
+        ? s.transition
+        : type === "map3d"
+          ? "zoom"
+          : idx % 2 === 0
+            ? "slide-left"
+            : "fade",
+      sfx: validSfx.has(s.sfx)
+        ? s.sfx
+        : idx === 0
+          ? "chime"
+          : type === "map3d"
+            ? "whoosh"
+            : "pop",
     };
-  });
 
-  // Build routeWaypoints with interpolated midpoints so spline curves smoothly between stops
-  let routeWaypoints;
-  if (
-    Array.isArray(raw.routeWaypoints) &&
-    raw.routeWaypoints.length >= waypoints.length &&
-    raw.routeWaypoints.every(
-      (pt) =>
-        Array.isArray(pt) &&
-        pt.length === 2 &&
-        Number.isFinite(Number(pt[0])) &&
-        Number.isFinite(Number(pt[1]))
-    )
-  ) {
-    routeWaypoints = raw.routeWaypoints.map(([lat, lng]) => [
-      Number(lat),
-      Number(lng),
-    ]);
-    // Snap each waypoint's routeWaypointIndex to nearest index in routeWaypoints
-    waypoints.forEach((wp, idx) => {
-      const candidateIdx = Number(rawWaypoints[idx]?.routeWaypointIndex);
-      if (
-        Number.isInteger(candidateIdx) &&
-        candidateIdx >= 0 &&
-        candidateIdx < routeWaypoints.length
-      ) {
-        wp.routeWaypointIndex = candidateIdx;
-      } else {
-        wp.routeWaypointIndex = Math.round(
-          (idx / Math.max(1, waypoints.length - 1)) * (routeWaypoints.length - 1)
-        );
-      }
-    });
-  } else {
-    routeWaypoints = [];
-    for (let i = 0; i < waypoints.length; i++) {
-      waypoints[i].routeWaypointIndex = routeWaypoints.length;
-      routeWaypoints.push(waypoints[i].coordinates);
-      if (i < waypoints.length - 1) {
-        const a = waypoints[i].coordinates;
-        const b = waypoints[i + 1].coordinates;
-        routeWaypoints.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-      }
+    if (type === "photo") {
+      Object.assign(base, {
+        image: pickImage(s.image, ref.image || availableImages[0]),
+        imageCredit:
+          typeof s.imageCredit === "string" && s.imageCredit.trim()
+            ? s.imageCredit.trim()
+            : ref.imageCredit || "Ảnh: Wikimedia Commons",
+        kenBurns: validKenBurns.has(s.kenBurns)
+          ? s.kenBurns
+          : idx === 0
+            ? "zoom-in"
+            : ["zoom-in", "pan-right", "zoom-out", "pan-left"][idx % 4],
+        ...(idx === 0 || s.isHook
+          ? {
+              isHook: true,
+              hookEyebrow:
+                typeof s.hookEyebrow === "string" && s.hookEyebrow.trim()
+                  ? s.hookEyebrow.trim().toUpperCase()
+                  : "BỎ PHỐ VỀ PHÚ YÊN",
+              hookTitle:
+                typeof s.hookTitle === "string" && s.hookTitle.trim()
+                  ? s.hookTitle.trim().toUpperCase()
+                  : base.caption,
+              ...(typeof s.hookSubtitle === "string" && s.hookSubtitle.trim()
+                ? { hookSubtitle: s.hookSubtitle.trim() }
+                : {}),
+            }
+          : {}),
+      });
+    } else {
+      const center =
+        Array.isArray(s.camera?.center) &&
+        s.camera.center.length === 2 &&
+        Number.isFinite(Number(s.camera.center[0])) &&
+        Number.isFinite(Number(s.camera.center[1]))
+          ? [Number(s.camera.center[0]), Number(s.camera.center[1])]
+          : ref.camera?.center || fallbackCenter;
+
+      Object.assign(base, {
+        camera: {
+          center,
+          zoomStart: Number.isFinite(Number(s.camera?.zoomStart))
+            ? Number(s.camera.zoomStart)
+            : 14.2,
+          zoomEnd: Number.isFinite(Number(s.camera?.zoomEnd))
+            ? Number(s.camera.zoomEnd)
+            : 15.6,
+          pitchStart: Number.isFinite(Number(s.camera?.pitchStart))
+            ? Math.min(68, Math.max(45, Number(s.camera.pitchStart)))
+            : 58,
+          pitchEnd: Number.isFinite(Number(s.camera?.pitchEnd))
+            ? Math.min(68, Math.max(45, Number(s.camera.pitchEnd)))
+            : 64,
+          bearingStart: Number.isFinite(Number(s.camera?.bearingStart))
+            ? Number(s.camera.bearingStart)
+            : -30 + idx * 14,
+          bearingEnd: Number.isFinite(Number(s.camera?.bearingEnd))
+            ? Number(s.camera.bearingEnd)
+            : -10 + idx * 14,
+          pinLabel:
+            typeof s.camera?.pinLabel === "string" && s.camera.pinLabel.trim()
+              ? s.camera.pinLabel.trim()
+              : ref.camera?.pinLabel || "Phú Yên",
+          ...(typeof s.camera?.pinSublabel === "string" &&
+          s.camera.pinSublabel.trim()
+            ? { pinSublabel: s.camera.pinSublabel.trim() }
+            : {}),
+          pinColor:
+            typeof s.camera?.pinColor === "string" &&
+            s.camera.pinColor.startsWith("#")
+              ? s.camera.pinColor
+              : "#38BDF8",
+        },
+      });
     }
-  }
 
-  const avgLat =
-    waypoints.reduce((s, w) => s + w.coordinates[0], 0) / waypoints.length;
-  const avgLng =
-    waypoints.reduce((s, w) => s + w.coordinates[1], 0) / waypoints.length;
+    if (s.infoCard && typeof s.infoCard.title === "string" && s.infoCard.title.trim()) {
+      base.infoCard = {
+        ...(s.infoCard.eyebrow ? { eyebrow: String(s.infoCard.eyebrow).trim() } : {}),
+        title: String(s.infoCard.title).trim(),
+        ...(s.infoCard.metric ? { metric: String(s.infoCard.metric).trim() } : {}),
+        ...(s.infoCard.detail ? { detail: String(s.infoCard.detail).trim() } : {}),
+        accentColor:
+          typeof s.infoCard.accentColor === "string" &&
+          s.infoCard.accentColor.startsWith("#")
+            ? s.infoCard.accentColor
+            : "#FACC15",
+      };
+    }
 
+    return base;
+  });
+}
+
+function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
+  const configId = path.basename(outRel, path.extname(outRel));
+  const shots = normalizeShots(raw.shots, template, availableImages);
+  const totalShotSec = Number(
+    shots.reduce((sum, s) => sum + s.durationSec, 0).toFixed(2)
+  );
   const durationSec =
     Number.isFinite(Number(raw.video?.durationInSeconds)) &&
-    Number(raw.video.durationInSeconds) >= 15
+    Number(raw.video.durationInSeconds) >= 18 &&
+    Number(raw.video.durationInSeconds) <= 40
       ? Number(raw.video.durationInSeconds)
-      : 32;
+      : Math.max(24, Math.min(32, totalShotSec));
 
-  const validVariants = new Set(["amber", "cyan", "white-outline", "red-pulse"]);
-  const validAnims = new Set(["pop", "slide"]);
-
-  const keywords =
-    Array.isArray(raw.keywords) && raw.keywords.length > 0
-      ? raw.keywords.map((kw, idx) => ({
-          id: typeof kw.id === "string" && kw.id ? kw.id : `kw-${idx + 1}`,
-          startSec: Number.isFinite(Number(kw.startSec))
-            ? Number(kw.startSec)
-            : idx * 4,
-          endSec: Number.isFinite(Number(kw.endSec))
-            ? Number(kw.endSec)
-            : idx * 4 + 3.5,
-          text: String(kw.text || "").trim().toUpperCase(),
-          variant: validVariants.has(kw.variant) ? kw.variant : "cyan",
-          animation: validAnims.has(kw.animation) ? kw.animation : "pop",
-        }))
-      : template.keywords;
+  const firstMapShot = shots.find((s) => s.type === "map3d" && s.camera);
+  const primaryCenter =
+    firstMapShot?.camera?.center || template.map.overviewCenter;
 
   const narration =
     Array.isArray(raw.narration) && raw.narration.length > 0
       ? raw.narration.map((seg, idx) => ({
-          id: typeof seg.id === "string" && seg.id ? seg.id : `seg-${idx + 1}`,
+          id: typeof seg.id === "string" && seg.id ? seg.id : `beat-${idx + 1}`,
           phase:
             seg.phase === "hook" ||
             seg.phase === "waypoint" ||
@@ -299,12 +332,34 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
                 : idx === raw.narration.length - 1
                   ? "outro"
                   : "waypoint",
-          ...(Number.isInteger(seg.waypointIndex)
-            ? { waypointIndex: seg.waypointIndex }
-            : {}),
           text: String(seg.text || "").trim(),
         }))
       : template.narration;
+
+  const hashtags =
+    Array.isArray(raw.captionPost?.hashtags) &&
+    raw.captionPost.hashtags.length > 0
+      ? raw.captionPost.hashtags.map((h) => String(h).trim())
+      : [
+          "#BoPhoVePhuYen",
+          "#PhuYen",
+          "#DuLichCham",
+          "#BienPhuYen",
+          "#ReelsVietNam",
+        ];
+
+  const captionPost = {
+    hook:
+      typeof raw.captionPost?.hook === "string" && raw.captionPost.hook.trim()
+        ? raw.captionPost.hook.trim()
+        : raw.title || template.title,
+    description:
+      typeof raw.captionPost?.description === "string" &&
+      raw.captionPost.description.trim()
+        ? raw.captionPost.description.trim()
+        : raw.subtitle || template.subtitle,
+    hashtags,
+  };
 
   return {
     id: configId,
@@ -316,7 +371,7 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
       typeof raw.subtitle === "string" && raw.subtitle.trim()
         ? raw.subtitle.trim()
         : template.subtitle,
-    template: "tour-map",
+    template: "reels-shots",
     video: {
       id: "PhuYenTravelRouteV25",
       width: 1080,
@@ -329,39 +384,28 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
         typeof raw.chrome?.topLeftLabel === "string" &&
         raw.chrome.topLeftLabel.trim()
           ? raw.chrome.topLeftLabel.trim().toUpperCase()
-          : "KHÁM PHÁ PHÚ YÊN",
+          : "BỎ PHỐ VỀ PHÚ YÊN",
       topRightLabel: "Bản đồ vệ tinh 3D",
+      subBadge:
+        typeof raw.chrome?.subBadge === "string" && raw.chrome.subBadge.trim()
+          ? raw.chrome.subBadge.trim()
+          : template.chrome.subBadge,
     },
     hook: {
       visualType: "photo",
-      durationSec: 3,
-      image: pickImage(raw.hook?.image, "images/hon-yen.png"),
-      imageCredit:
-        typeof raw.hook?.imageCredit === "string" && raw.hook.imageCredit.trim()
-          ? raw.hook.imageCredit.trim()
-          : "Ảnh: Tư liệu vùng biển Phú Yên",
-      eyebrow:
-        typeof raw.hook?.eyebrow === "string" && raw.hook.eyebrow.trim()
-          ? raw.hook.eyebrow.trim().toUpperCase()
-          : "PHÚ YÊN • LỘ TRÌNH THỰC TẾ",
-      title:
-        typeof raw.hook?.title === "string" && raw.hook.title.trim()
-          ? raw.hook.title.trim().toUpperCase()
-          : template.hook.title,
-      subtitle:
-        typeof raw.hook?.subtitle === "string" && raw.hook.subtitle.trim()
-          ? raw.hook.subtitle.trim()
-          : template.hook.subtitle,
-      note:
-        typeof raw.hook?.note === "string" && raw.hook.note.trim()
-          ? raw.hook.note.trim()
-          : waypoints.map((w) => w.shortName).join(" → "),
+      durationSec: shots[0]?.durationSec || 2.5,
+      image: shots[0]?.image || template.hook.image,
+      imageCredit: shots[0]?.imageCredit || "Ảnh: Wikimedia Commons",
+      eyebrow: shots[0]?.hookEyebrow || "BỎ PHỐ VỀ PHÚ YÊN",
+      title: shots[0]?.hookTitle || raw.title || template.hook.title,
+      subtitle: shots[0]?.hookSubtitle || raw.subtitle || template.hook.subtitle,
+      note: "",
     },
     outro: {
       badge:
         typeof raw.outro?.badge === "string" && raw.outro.badge.trim()
           ? raw.outro.badge.trim().toUpperCase()
-          : "LƯU Ý CHUYẾN ĐI",
+          : "GHI CHÚ BẢN ĐỊA",
       question:
         typeof raw.outro?.question === "string" && raw.outro.question.trim()
           ? raw.outro.question.trim()
@@ -370,34 +414,25 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
     theme: template.theme,
     map: {
       ...template.map,
-      overviewCenter:
-        Array.isArray(raw.map?.overviewCenter) &&
-        raw.map.overviewCenter.length === 2
-          ? [Number(raw.map.overviewCenter[0]), Number(raw.map.overviewCenter[1])]
-          : [Number(avgLat.toFixed(4)), Number(avgLng.toFixed(4))],
-      overviewZoom: Number.isFinite(Number(raw.map?.overviewZoom))
-        ? Number(raw.map.overviewZoom)
-        : 12.0,
-      outroCenter:
-        Array.isArray(raw.map?.outroCenter) && raw.map.outroCenter.length === 2
-          ? [Number(raw.map.outroCenter[0]), Number(raw.map.outroCenter[1])]
-          : [Number(avgLat.toFixed(4)), Number(avgLng.toFixed(4))],
-      outroZoom: Number.isFinite(Number(raw.map?.outroZoom))
-        ? Number(raw.map.outroZoom)
-        : 11.8,
+      overviewCenter: primaryCenter,
+      outroCenter: primaryCenter,
     },
-    routeWaypoints,
-    waypoints,
+    routeWaypoints: [primaryCenter],
+    waypoints: template.waypoints || [],
+    shots,
     narration,
-    keywords,
+    keywords: [],
+    captionPost,
     audio: {
       enabled: true,
+      voice: "vi-VN-NamMinhNeural",
+      rate: "+12%",
       voiceover: `audio/${configId}-vo.mp3`,
       bgm: "sfx/ambient-ocean.wav",
       voiceVolume: 1.0,
-      bgmVolumeWhenVoice: 0.15,
+      bgmVolumeWhenVoice: 0.16,
       masterVolume: 0.92,
-      ambientVolume: 0.24,
+      ambientVolume: 0.2,
       sfx: {
         whooshDeep: "sfx/whoosh-deep.wav",
         popSoft: "sfx/pop-soft.wav",
@@ -406,6 +441,15 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
       },
     },
   };
+}
+
+function writeCaptionTxt(captionPost, captionOutAbs) {
+  const tags = (captionPost.hashtags || [])
+    .map((t) => (t.startsWith("#") ? t : `#${t}`))
+    .join(" ");
+  const text = `${captionPost.hook}\n\n${captionPost.description}\n\n${tags}\n`;
+  fs.mkdirSync(path.dirname(captionOutAbs), { recursive: true });
+  fs.writeFileSync(captionOutAbs, text, "utf8");
 }
 
 async function main() {
@@ -428,52 +472,54 @@ async function main() {
     process.exit(1);
   }
 
-  const voiceGuide = readOptionalFile(
-    path.resolve(cwd, "knowledge", "phuyen_local_voice.txt")
-  );
-  const blacklist = loadBlacklist(
-    path.resolve(cwd, "knowledge", "cliche_blacklist.txt")
-  );
-  const localFacts = readOptionalFile(
-    path.resolve(cwd, "knowledge", "local-facts.md")
-  );
-  const templatePath = path.resolve(cwd, "configs", "cu-lao-mai-nha.json");
+  const knowledgeDocs = loadAllKnowledgeDocs(cwd);
+  const blacklist = loadBlacklist(cwd);
+  const templatePath = path.resolve(cwd, "configs", "ganh-da-dia.json");
   const template = JSON.parse(fs.readFileSync(templatePath, "utf8"));
   const availableImages = listAvailableImages(cwd);
 
-  const systemInstruction = `Bạn là biên tập viên video du lịch bản đồ 3D chuyên về Phú Yên.
-Trả về DUY NHẤT một JSON hợp lệ theo đúng schema mẫu, không kèm markdown hay giải thích ngoài JSON.
+  const knowledgeBundle = knowledgeDocs
+    .map((doc) => `=== ${doc.filename} ===\n${doc.content}`)
+    .join("\n\n");
 
-QUY TẮC GIỌNG ĐỊA PHƯƠNG:
-${voiceGuide}
+  const systemInstruction = `Bạn là đạo diễn sáng tạo & biên kịch video ngắn TikTok/Reels (9:16, 25–30 giây) cho kênh "Bỏ Phố Về Phú Yên".
+Trả về DUY NHẤT một JSON hợp lệ đúng schema mẫu, không kèm markdown hay giải thích ngoài JSON.
 
-KIẾN THỨC ĐỊA PHƯƠNG CHUẨN:
-${localFacts}
+NGUYÊN TẮC NỘI DUNG CỐT LÕI (BẮT BUỘC):
+- Tỷ lệ 70% CẢM XÚC & GIÁ TRỊ TINH THẦN (nhịp sống chậm, cảm giác nhẹ lòng, gió biển, tiếng sóng, ký ức quê hương) — 30% THÔNG TIN ĐỊA LÝ & SỐ LIỆU THỰC TẾ.
+- Tuyệt đối KHÔNG viết kiểu đọc Wikipedia khô khan hay quảng cáo du lịch công nghiệp.
+- Chia video thành 8–10 shot ngắn (mỗi shot 2.0–3.2 giây, tổng 25–30 giây) xen kẽ liên tục giữa "photo" (ảnh thật full màn hình Ken Burns) và "map3d" (bản đồ vệ tinh 3D flyTo/orbit nhanh, KHÔNG bao giờ giữ 1 góc bản đồ đứng yên quá 4 giây).
+- Shot 1 BẮT BUỘC là "type": "photo", "isHook": true, durationSec 2.3–2.7s, đánh thẳng cảm xúc khán giả ngay 2 giây đầu.
+- Chỉ dùng "infoCard" ở tối đa 2–3 shot có số liệu đáng nhớ (ví dụ kích thước, niên đại, giờ đi mát); các shot còn lại để ảnh/bản đồ thoáng sạch.
+- "caption" mỗi shot chỉ 3–5 chữ súc tích, kèm "highlightWord" là 1–2 chữ đắt giá nhất trong caption để tô vàng #FACC15.
+- Mảng "narration" chia từng câu ngắn 12–16 chữ khớp nhịp đọc nhanh cuốn hút (+12% trên vi-VN-NamMinhNeural), không viết tắt đơn vị.
+- Bắt buộc điền "captionPost": { "hook": "...", "description": "...", "hashtags": ["#BoPhoVePhuYen", ...] } để xuất file out/caption.txt đăng TikTok/Reels luôn.
+- Chỉ dùng ảnh có thật trong danh sách sau: ${availableImages.join(", ")}.
+- "video.id" luôn là "PhuYenTravelRouteV25", "template" là "reels-shots".
+
+TOÀN BỘ TÀI LIỆU KIẾN THỨC & TÂM LÝ KHÁN GIẢ TRONG THƯ MỤC knowledge/ (${knowledgeDocs.length} file):
+${knowledgeBundle}
 
 DANH SÁCH TỪ CẤM TUYỆT ĐỐI KHÔNG ĐƯỢC XUẤT HIỆN TRONG BẤT KỲ TRƯỜNG NÀO:
-${blacklist.map((w) => `- ${w}`).join("\n")}
+${blacklist.map((w) => `- ${w}`).join("\n")}`;
 
-QUY TẮC KỸ THUẬT BẮT BUỘC:
-1. Mở đầu (hook) BẮT BUỘC dùng "visualType": "photo", "durationSec": 3.
-2. Chỉ sử dụng ảnh có thật trong danh sách sau: ${availableImages.join(", ")}.
-3. Mỗi câu trong mảng "narration" dài tối đa 15–18 chữ, ngắt dấu phẩy/chấm tự nhiên cho edge-tts, KHÔNG viết tắt đơn vị (viết "mười lăm phút", "cây số", không viết "15p", "km").
-4. Mỗi mục trong mảng "keywords" chỉ 3–5 chữ súc tích, tách bạch với câu đọc narration.
-5. "waypoints" gồm 2–4 điểm thực tế có tọa độ [lat, lng] chính xác, "routeWaypoints" đi mượt qua các điểm đó.
-6. "video.id" luôn giữ là "PhuYenTravelRouteV25".`;
-
-  const userPrompt = `Ý tưởng / kịch bản thô từ người dùng:
+  const userPrompt = `Ý tưởng / chủ đề video từ người dùng:
 """
 ${topic}
 """
 
-Schema JSON mẫu chuẩn (giữ đúng cấu trúc khóa):
+Schema JSON mẫu chuẩn (8–10 shot Reels):
 ${JSON.stringify(template, null, 2)}
 
-Hãy sinh file JSON hoàn chỉnh cho video mới dựa trên ý tưởng trên.`;
+Hãy sinh file JSON hoàn chỉnh (8–10 shot, 25–30s, 70% cảm xúc - 30% địa lý) và đầy đủ captionPost.`;
 
+  console.log(
+    `[generate-config] Loaded ${knowledgeDocs.length} knowledge files (${knowledgeDocs.map((d) => d.filename).join(", ")})`
+  );
   console.log(
     `[generate-config] Calling Gemini (${args.model}) to generate ${args.out}...`
   );
+
   let generated = await callGemini({
     apiKey,
     model: args.model,
@@ -481,7 +527,7 @@ Hãy sinh file JSON hoàn chỉnh cho video mới dựa trên ý tưởng trên.
     userPrompt,
   });
 
-  // Self-check against cliché blacklist with 1 automatic rewrite pass if needed
+  // Automatic 1-pass rewrite if any blacklisted cliché appears
   const violations = findBlacklistedTerms(generated, blacklist);
   if (violations.length > 0) {
     console.warn(
@@ -492,7 +538,7 @@ Hãy sinh file JSON hoàn chỉnh cho video mới dựa trên ý tưởng trên.
       model: args.model,
       systemInstruction,
       userPrompt: `JSON dưới đây còn dính các từ cấm: ${violations.join(", ")}.
-Hãy viết lại các câu/nhãn đó thật tự nhiên, mộc mạc theo giọng Phú Yên và loại bỏ HOÀN TOÀN các từ cấm, giữ nguyên toàn bộ cấu trúc JSON:
+Hãy thay thế bằng chi tiết mộc mạc, chân thật theo giọng Phú Yên và loại bỏ HOÀN TOÀN các từ cấm, giữ nguyên cấu trúc JSON:
 
 ${JSON.stringify(generated, null, 2)}`,
     });
@@ -505,13 +551,6 @@ ${JSON.stringify(generated, null, 2)}`,
     availableImages,
     outRel
   );
-
-  const remainingViolations = findBlacklistedTerms(normalized, blacklist);
-  if (remainingViolations.length > 0) {
-    console.warn(
-      `[generate-config] Warning: remaining blacklist hits after rewrite: ${remainingViolations.join(", ")}`
-    );
-  }
 
   const outAbs = path.resolve(cwd, outRel);
   fs.mkdirSync(path.dirname(outAbs), { recursive: true });
@@ -531,10 +570,15 @@ ${JSON.stringify(generated, null, 2)}`,
     "utf8"
   );
 
+  // Export out/caption.txt ready for TikTok/Reels/Telegram
+  const captionOutAbs = path.resolve(cwd, args.captionOut);
+  writeCaptionTxt(normalized.captionPost, captionOutAbs);
+
   console.log(`[generate-config] Generated -> ${outRel}`);
   console.log(`[generate-config] Mirrored  -> public/configs/${path.basename(outRel)}`);
+  console.log(`[generate-config] Caption   -> ${args.captionOut}`);
   console.log(
-    `[generate-config] Title: "${normalized.title}" | Waypoints: ${normalized.waypoints.length} | Narration beats: ${normalized.narration.length}`
+    `[generate-config] Title: "${normalized.title}" | Shots: ${normalized.shots.length} | Narration beats: ${normalized.narration.length}`
   );
 }
 

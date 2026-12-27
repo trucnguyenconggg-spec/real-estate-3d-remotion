@@ -20,7 +20,9 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
   distanceKm,
   isMoving,
 }) => {
-  const isSingleSpot = config.template === "single-spot";
+  const showSubBadgeOnly =
+    config.template === "single-spot" ||
+    (config.template === "reels-shots" && Boolean(config.chrome.subBadge));
   const subBadgeText = config.chrome.subBadge;
 
   return (
@@ -37,13 +39,13 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
         zIndex: 50,
       }}
     >
-      {/* Top-Left Column: Title Pill + Sub-badge (single-spot) or Live Km Counter (tour-map) */}
+      {/* Top-Left Column: Title Pill + Sub-badge (single-spot / reels-shots) or Live Km Counter (tour-map) */}
       <div
         style={{
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
-          gap: 12,
+          gap: 10,
         }}
       >
         <div
@@ -51,17 +53,19 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
             display: "inline-flex",
             alignItems: "center",
             gap: 10,
-            padding: "12px 22px",
+            padding: "11px 22px",
             borderRadius: 999,
-            background: "rgba(8, 16, 32, 0.84)",
-            border: "1.5px solid rgba(245, 196, 81, 0.48)",
+            background: "rgba(8, 16, 32, 0.72)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            border: "1.5px solid rgba(250, 204, 21, 0.55)",
             boxShadow:
-              "0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
+              "0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18)",
           }}
         >
           <Compass
             size={19}
-            color={config.theme.primaryGold}
+            color="#FACC15"
             strokeWidth={2.4}
           />
           <span
@@ -69,7 +73,7 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
               fontFamily: FONTS.display,
               fontSize: 18,
               fontWeight: 800,
-              letterSpacing: "0.18em",
+              letterSpacing: "0.14em",
               color: "#F8FAFC",
             }}
           >
@@ -77,32 +81,34 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
           </span>
         </div>
 
-        {/* Single-spot scale/location sub-badge OR Tour-map synchronized Km odometer */}
-        {isSingleSpot ? (
+        {/* Single-spot/Reels sub-badge OR Tour-map synchronized Km odometer */}
+        {showSubBadgeOnly ? (
           subBadgeText ? (
             <div
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: 9,
-                padding: "9px 18px",
+                gap: 8,
+                padding: "8px 17px",
                 borderRadius: 999,
-                background: "rgba(8, 18, 36, 0.84)",
+                background: "rgba(8, 18, 36, 0.68)",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
                 border: "1.5px solid rgba(56, 189, 248, 0.44)",
-                boxShadow: "0 8px 22px rgba(0, 0, 0, 0.4)",
+                boxShadow: "0 8px 22px rgba(0, 0, 0, 0.36)",
               }}
             >
               <MapPin
-                size={17}
+                size={16}
                 color={config.theme.accentCyan}
                 strokeWidth={2.4}
               />
               <span
                 style={{
-                  fontFamily: FONTS.display,
-                  fontSize: 17,
-                  fontWeight: 800,
-                  letterSpacing: "0.06em",
+                  fontFamily: FONTS.body,
+                  fontSize: 16,
+                  fontWeight: 600,
+                  letterSpacing: "0.03em",
                   color: "#E2E8F0",
                 }}
               >
@@ -118,7 +124,9 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
               gap: 10,
               padding: "10px 20px",
               borderRadius: 999,
-              background: "rgba(8, 18, 36, 0.84)",
+              background: "rgba(8, 18, 36, 0.72)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
               border: isMoving
                 ? `1.5px solid ${config.theme.accentCyan}`
                 : "1.5px solid rgba(56, 189, 248, 0.38)",
@@ -129,12 +137,12 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
           >
             <Gauge
               size={19}
-              color={isMoving ? config.theme.accentCyan : config.theme.brightGold}
+              color={isMoving ? config.theme.accentCyan : "#FACC15"}
               strokeWidth={2.4}
             />
             <span
               style={{
-                fontFamily: FONTS.display,
+                fontFamily: FONTS.numeric,
                 fontSize: 23,
                 fontWeight: 900,
                 letterSpacing: "0.06em",
@@ -151,9 +159,9 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
                 borderRadius: "50%",
                 backgroundColor: isMoving
                   ? config.theme.accentEmerald
-                  : config.theme.primaryGold,
+                  : "#FACC15",
                 boxShadow: `0 0 10px ${
-                  isMoving ? config.theme.accentEmerald : config.theme.primaryGold
+                  isMoving ? config.theme.accentEmerald : "#FACC15"
                 }`,
               }}
             />
@@ -167,21 +175,23 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
           display: "inline-flex",
           alignItems: "center",
           gap: 9,
-          padding: "12px 20px",
+          padding: "11px 20px",
           borderRadius: 999,
-          background: "rgba(8, 16, 32, 0.82)",
+          background: "rgba(8, 16, 32, 0.70)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
           border: "1.5px solid rgba(56, 189, 248, 0.42)",
           boxShadow:
-            "0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+            "0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16)",
         }}
       >
         <Globe2 size={18} color={config.theme.accentCyan} strokeWidth={2.3} />
         <span
           style={{
             fontFamily: FONTS.body,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: 600,
-            letterSpacing: "0.04em",
+            letterSpacing: "0.03em",
             color: "#E2E8F0",
           }}
         >

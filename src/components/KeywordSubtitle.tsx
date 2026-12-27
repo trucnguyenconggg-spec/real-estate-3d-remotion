@@ -120,6 +120,24 @@ export const KeywordSubtitle: React.FC<KeywordSubtitleProps> = ({ config }) => {
 
   const variantStyle = getVariantStyle(active.variant);
 
+  const renderText = () => {
+    const hw = active.highlightWord?.trim();
+    if (!hw) return active.text;
+    const idx = active.text
+      .toLocaleLowerCase("vi")
+      .indexOf(hw.toLocaleLowerCase("vi"));
+    if (idx === -1) return active.text;
+    return (
+      <>
+        {active.text.slice(0, idx)}
+        <span style={{ color: "#FACC15" }}>
+          {active.text.slice(idx, idx + hw.length)}
+        </span>
+        {active.text.slice(idx + hw.length)}
+      </>
+    );
+  };
+
   return (
     <div
       style={{
@@ -140,17 +158,19 @@ export const KeywordSubtitle: React.FC<KeywordSubtitleProps> = ({ config }) => {
           alignItems: "center",
           padding: "14px 28px",
           borderRadius: 18,
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
           fontFamily: FONTS.display,
           fontSize: 38,
           fontWeight: 900,
-          letterSpacing: "0.06em",
-          lineHeight: 1.1,
+          letterSpacing: "0.04em",
+          lineHeight: 1.12,
           textTransform: "uppercase",
           whiteSpace: "nowrap",
           ...variantStyle,
         }}
       >
-        {active.text}
+        {renderText()}
       </div>
     </div>
   );

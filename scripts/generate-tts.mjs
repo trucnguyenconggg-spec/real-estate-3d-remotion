@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /**
- * Multi-video Expressive TTS + Duration Auto-Sync Script
+ * Multi-video Energetic Reels TTS + FFmpeg Silence Removal + Duration Auto-Sync
  *
  * 1. Reads `narration` segments from the selected config JSON (e.g. configs/ganh-da-dia.json).
- * 2. Synthesizes each segment with per-beat expressive prosody (`rate`, `pitch`, `pauseAfterSec`)
- *    via `edge-tts` (vi-VN-HoaiMyNeural / vi-VN-NamMinhNeural), stitches them with natural
- *    breathing pauses, and applies warm studio vocal mastering via `ffmpeg`.
- * 3. Uses `ffprobe` to measure exact MP3 duration and writes synchronized
- *    `durationInSeconds` & `durationInFrames` into `out/render-props.json`.
+ * 2. Synthesizes voiceover via `edge-tts` using default male voice `vi-VN-NamMinhNeural`
+ *    at `--rate=+12%` (energetic 2-3s Reels pacing while keeping warm chest tone).
+ * 3. Applies FFmpeg `silenceremove` to strip overly long robotic dead pauses while keeping
+ *    clean natural breath gaps (0.16-0.22s), plus broadcast vocal EQ & loudness normalization.
+ * 4. Measures exact final MP3 duration with `ffprobe` to sync `durationInSeconds` and
+ *    `durationInFrames` into `out/render-props.json`.
+ * 5. Writes `out/caption.txt` from `config.captionPost` (if present) so TikTok/Reels/Telegram
+ *    always receives a ready-to-post caption.
  *
  * Usage:
- *   node scripts/generate-tts.mjs --config configs/ganh-da-dia.json --voice vi-VN-HoaiMyNeural --force
+ *   node scripts/generate-tts.mjs --config configs/ganh-da-dia.json --voice vi-VN-NamMinhNeural --rate=+12% --force
  */
 
 import { execFileSync } from "node:child_process";
@@ -18,14 +21,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+const DEFAULT_VOICE = "vi-VN-NamMinhNeural";
+const DEFAULT_RATE = "+12%";
+
 function parseArgs(argv) {
   const args = {
-    config: "configs/cu-lao-mai-nha.json",
+    config: "configs/ganh-da-dia.json",
     voice: "",
-    rate: "+0%",
-    pitch: "+0Hz",
-    paddingSec: 1.2,
+    rate: DEFAULT_RATE,
+    paddingSec: 0.75,
     propsOut: "out/render-props.json",
+    captionOut: "out/caption.txt",
     force: false,
     skipTts: false,
   };
@@ -34,17 +40,23 @@ function parseArgs(argv) {
     const token = argv[i];
     if (token === "--config" && argv[i + 1]) {
       args.config = argv[++i];
+    } else if (token.startsWith("--config=")) {
+      args.config = token.slice("--config=".length);
     } else if (token === "--voice" && argv[i + 1]) {
       args.voice = argv[++i];
+    } else if (token.startsWith("--voice=")) {
+      args.voice = token.slice("--voice=".length);
     } else if (token === "--rate" && argv[i + 1]) {
       args.rate = argv[++i];
-    } else if (token === "--pitch" && argv[i + 1]) {
-      args.pitch = argv[++i];
+    } else if (token.startsWith("--rate=")) {
+      args.rate = token.slice("--rate=".length);
     } else if (token === "--padding-sec" && argv[i + 1]) {
       const parsed = Number(argv[++i]);
       if (Number.isFinite(parsed) && parsed >= 0) args.paddingSec = parsed;
     } else if (token === "--props-out" && argv[i + 1]) {
       args.propsOut = argv[++i];
+    } else if (token === "--caption-out" && argv[i + 1]) {
+      args.captionOut = argv[++i];
     } else if (token === "--force") {
       args.force = true;
     } else if (token === "--skip-tts") {
@@ -64,21 +76,20 @@ function cleanLine(raw) {
   return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
-function extractNarrationSegments(narration, defaultRate, defaultPitch) {
+function extractNarrationSegments(narration, baseRate) {
   if (!narration) return [];
   if (typeof narration === "string") {
     const text = cleanLine(narration);
     return text
-      ? [{ id: "full", text, rate: defaultRate, pitch: defaultPitch, pauseAfterSec: 0 }]
+      ? [{ id: "full", phase: "waypoint", text, rate: baseRate, pauseAfterSec: 0 }]
       : [];
   }
   if (!Array.isArray(narration)) return [];
 
-  // Default expressive prosody curves by story phase (rate + natural breathing pauses; pitch kept native for vi-VN neural voices)
   const phaseDefaults = {
-    hook: { rate: "+3%", pitch: "+0Hz", pauseAfterSec: 0.42 },
-    waypoint: { rate: "-2%", pitch: "+0Hz", pauseAfterSec: 0.48 },
-    outro: { rate: "-4%", pitch: "+0Hz", pauseAfterSec: 0 },
+    hook: { pauseAfterSec: 0.18 },
+    waypoint: { pauseAfterSec: 0.16 },
+    outro: { pauseAfterSec: 0 },
   };
 
   return narration
@@ -93,8 +104,7 @@ function extractNarrationSegments(narration, defaultRate, defaultPitch) {
         id: (typeof item === "object" && item?.id) || `seg-${idx + 1}`,
         phase,
         text,
-        rate: prosody.rate ?? defaults.rate ?? defaultRate,
-        pitch: prosody.pitch ?? defaults.pitch ?? defaultPitch,
+        rate: prosody.rate ?? baseRate,
         pauseAfterSec:
           typeof prosody.pauseAfterSec === "number"
             ? prosody.pauseAfterSec
@@ -129,28 +139,44 @@ function parseRateToTempo(rate) {
   if (!m) return 1.0;
   const pct = Number(m[1]);
   if (!Number.isFinite(pct)) return 1.0;
-  return Math.max(0.85, Math.min(1.18, 1 + pct / 100));
+  return Math.max(0.85, Math.min(1.28, 1 + pct / 100));
 }
 
-function runEdgeTtsSingle({ text, voice, outPath }) {
+/**
+ * Runs edge-tts with native `--rate` (e.g. `--rate=+12%`).
+ * If Microsoft rejects `--rate` transiently, retries cleanly without `--rate`
+ * and signals the caller to apply equivalent `atempo` locally in ffmpeg.
+ */
+function runEdgeTtsSingle({ text, voice, rate, outPath }) {
   const tmpTxt = `${outPath}.txt`;
   fs.writeFileSync(tmpTxt, text, "utf8");
 
-  const cliArgs = ["--voice", voice, "--file", tmpTxt, "--write-media", outPath];
+  const useNativeRate = Boolean(rate && rate !== "+0%");
 
   try {
     let lastErr = null;
     for (let attempt = 1; attempt <= 4; attempt++) {
+      // Attempts 1-2 use native edge-tts --rate=+12%; attempts 3-4 fall back to neutral + ffmpeg atempo
+      const tryNativeRate = useNativeRate && attempt <= 2;
+      const cliArgs = [
+        "--voice",
+        voice,
+        ...(tryNativeRate ? [`--rate=${rate}`] : []),
+        "--file",
+        tmpTxt,
+        "--write-media",
+        outPath,
+      ];
       try {
         execEdgeTtsCli(cliArgs);
         if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) {
-          return;
+          return { appliedNativeRate: tryNativeRate };
         }
       } catch (err) {
         lastErr = err;
-        const backoff = attempt * 1800;
+        const backoff = attempt * 1500;
         console.warn(
-          `[generate-tts] edge-tts attempt ${attempt}/4 failed; waiting ${backoff}ms before retry...`
+          `[generate-tts] edge-tts attempt ${attempt}/4 (${tryNativeRate ? `rate=${rate}` : "neutral fallback"}) failed; retrying in ${backoff}ms...`
         );
         sleepMs(backoff);
       }
@@ -185,58 +211,90 @@ function probeAudioDurationSec(audioPath) {
   return duration;
 }
 
-function synthesizeExpressiveVoiceover({ segments, voice, outPath }) {
+function synthesizeEnergeticVoiceover({ segments, voice, outPath }) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "remotion-tts-"));
   const segmentTimings = [];
 
   try {
-    const inputArgs = [];
-    const filterParts = [];
+    const cleanedPaths = [];
     let cursorSec = 0;
 
     segments.forEach((seg, idx) => {
       if (idx > 0) {
-        // Polite pause between beats to avoid Microsoft edge-tts burst rate limiting
-        sleepMs(1100);
+        sleepMs(950);
       }
-      const segMp3 = path.join(tmpDir, `seg-${idx}.mp3`);
+      const rawMp3 = path.join(tmpDir, `raw-${idx}.mp3`);
+      const cleanWav = path.join(tmpDir, `clean-${idx}.wav`);
       const tempo = parseRateToTempo(seg.rate);
+
       console.log(
-        `[generate-tts] Beat ${idx + 1}/${segments.length} (${seg.id}) tempo=${tempo.toFixed(2)}x: "${seg.text}"`
+        `[generate-tts] Beat ${idx + 1}/${segments.length} (${seg.id}) rate=${seg.rate}: "${seg.text}"`
       );
-      runEdgeTtsSingle({
+      const { appliedNativeRate } = runEdgeTtsSingle({
         text: seg.text,
         voice,
-        outPath: segMp3,
+        rate: seg.rate,
+        outPath: rawMp3,
       });
 
-      const rawDur = probeAudioDurationSec(segMp3);
-      const effectiveDur = rawDur / tempo;
-      const startSec = Number(cursorSec.toFixed(2));
-      const endSec = Number((cursorSec + effectiveDur).toFixed(2));
-      segmentTimings.push({ id: seg.id, phase: seg.phase, startSec, endSec });
-
-      inputArgs.push("-i", segMp3);
-      const chain = [
+      // FFmpeg silenceremove trims leading/trailing & overly long mid-sentence pauses
+      // so narration sounds natural, lively, and never robotic.
+      const filters = [
         "aresample=48000",
         "aformat=sample_fmts=fltp:channel_layouts=stereo",
       ];
-      if (Math.abs(tempo - 1.0) > 0.005) {
-        chain.push(`atempo=${tempo.toFixed(3)}`);
+      if (!appliedNativeRate && Math.abs(tempo - 1.0) > 0.005) {
+        filters.push(`atempo=${tempo.toFixed(3)}`);
       }
-      if (seg.pauseAfterSec > 0.01) {
-        chain.push(`apad=pad_dur=${seg.pauseAfterSec.toFixed(3)}`);
-      }
-      filterParts.push(`[${idx}:a]${chain.join(",")}[s${idx}]`);
-      cursorSec += effectiveDur + Math.max(0, seg.pauseAfterSec);
+      filters.push(
+        "silenceremove=start_periods=1:start_duration=0.04:start_threshold=-42dB:stop_periods=-1:stop_duration=0.22:stop_threshold=-42dB"
+      );
+
+      execFileSync(
+        "ffmpeg",
+        [
+          "-y",
+          "-v",
+          "error",
+          "-i",
+          rawMp3,
+          "-af",
+          filters.join(","),
+          "-ar",
+          "48000",
+          "-ac",
+          "2",
+          cleanWav,
+        ],
+        { stdio: "inherit" }
+      );
+
+      const cleanDur = probeAudioDurationSec(cleanWav);
+      const startSec = Number(cursorSec.toFixed(2));
+      const endSec = Number((cursorSec + cleanDur).toFixed(2));
+      segmentTimings.push({ id: seg.id, phase: seg.phase, startSec, endSec });
+
+      cleanedPaths.push({ wav: cleanWav, pauseAfterSec: Math.max(0, seg.pauseAfterSec) });
+      cursorSec += cleanDur + Math.max(0, seg.pauseAfterSec);
     });
 
-    const concatInputs = segments.map((_, idx) => `[s${idx}]`).join("");
+    const inputArgs = [];
+    const filterParts = [];
+    cleanedPaths.forEach((entry, idx) => {
+      inputArgs.push("-i", entry.wav);
+      const pad =
+        entry.pauseAfterSec > 0.01
+          ? `apad=pad_dur=${entry.pauseAfterSec.toFixed(3)}`
+          : "anull";
+      filterParts.push(`[${idx}:a]${pad}[s${idx}]`);
+    });
+
+    const concatInputs = cleanedPaths.map((_, idx) => `[s${idx}]`).join("");
     const filterComplex = [
       ...filterParts,
-      `${concatInputs}concat=n=${segments.length}:v=0:a=1[joined]`,
-      // Warm broadcast vocal mastering: crisp highs, warm chest resonance, gentle dynamics, -15 LUFS
-      `[joined]highpass=f=85,equalizer=f=240:t=q:w=1.2:g=1.5,equalizer=f=3200:t=q:w=1.5:g=2.2,acompressor=threshold=-20dB:ratio=2.4:attack=10:release=110,loudnorm=I=-15:TP=-1.5:LRA=9[out]`,
+      `${concatInputs}concat=n=${cleanedPaths.length}:v=0:a=1[joined]`,
+      // Warm broadcast male vocal mastering: clean low-cut, chest warmth, crisp presence, -15 LUFS
+      `[joined]highpass=f=85,equalizer=f=220:t=q:w=1.2:g=1.6,equalizer=f=3200:t=q:w=1.5:g=2.4,acompressor=threshold=-20dB:ratio=2.4:attack=8:release=100,loudnorm=I=-15:TP=-1.5:LRA=8[out]`,
     ].join(";");
 
     execFileSync(
@@ -267,6 +325,32 @@ function synthesizeExpressiveVoiceover({ segments, voice, outPath }) {
   }
 }
 
+function writeCaptionFileIfAvailable(config, captionOutAbs) {
+  const post = config.captionPost;
+  const hook = post?.hook || config.hook?.title || config.title || "";
+  const description =
+    post?.description || config.subtitle || config.outro?.question || "";
+  const hashtags =
+    Array.isArray(post?.hashtags) && post.hashtags.length > 0
+      ? post.hashtags
+      : ["#PhuYen", "#BoPhoVePhuYen", "#DuLichPhuYen", "#ReelsVietNam"];
+
+  const formattedTags = hashtags
+    .map((t) => (String(t).startsWith("#") ? String(t).trim() : `#${String(t).trim()}`))
+    .filter((t) => t.length > 1)
+    .join(" ");
+
+  const content = [hook.trim(), "", description.trim(), "", formattedTags]
+    .join("\n")
+    .trim();
+
+  if (content) {
+    fs.mkdirSync(path.dirname(captionOutAbs), { recursive: true });
+    fs.writeFileSync(captionOutAbs, `${content}\n`, "utf8");
+    console.log(`[generate-tts] Wrote caption -> ${captionOutAbs}`);
+  }
+}
+
 function appendGithubOutputs(entries) {
   const ghOut = process.env.GITHUB_OUTPUT;
   if (!ghOut) return;
@@ -289,8 +373,9 @@ function main() {
   const configId =
     config.id || path.basename(normalizedConfigRel, path.extname(normalizedConfigRel));
   const fps = Number(config.video?.fps) || 30;
-  const fallbackDurationSec = Number(config.video?.durationInSeconds) || 32;
-  const chosenVoice = args.voice || config.audio?.voice || "vi-VN-NamMinhNeural";
+  const fallbackDurationSec = Number(config.video?.durationInSeconds) || 28;
+  const chosenVoice = args.voice || config.audio?.voice || DEFAULT_VOICE;
+  const chosenRate = args.rate || config.audio?.rate || DEFAULT_RATE;
 
   const voiceoverRel = (
     config.audio?.voiceover ||
@@ -299,7 +384,7 @@ function main() {
   ).replace(/^\.?\//, "");
 
   const voiceoverAbs = path.resolve(cwd, "public", voiceoverRel);
-  const segments = extractNarrationSegments(config.narration, args.rate, args.pitch);
+  const segments = extractNarrationSegments(config.narration, chosenRate);
 
   let generated = false;
   let segmentTimings = [];
@@ -311,9 +396,9 @@ function main() {
     if (!existsAndNonEmpty || args.force) {
       fs.mkdirSync(path.dirname(voiceoverAbs), { recursive: true });
       console.log(
-        `[generate-tts] Synthesizing expressive Vietnamese voiceover (${chosenVoice}, ${segments.length} beats) -> public/${voiceoverRel}`
+        `[generate-tts] Synthesizing energetic Reels voiceover (${chosenVoice}, rate=${chosenRate}, ${segments.length} beats, ffmpeg silenceremove) -> public/${voiceoverRel}`
       );
-      segmentTimings = synthesizeExpressiveVoiceover({
+      segmentTimings = synthesizeEnergeticVoiceover({
         segments,
         voice: chosenVoice,
         outPath: voiceoverAbs,
@@ -361,6 +446,12 @@ function main() {
   fs.mkdirSync(path.dirname(propsOutAbs), { recursive: true });
   fs.writeFileSync(propsOutAbs, `${JSON.stringify(propsPayload, null, 2)}\n`, "utf8");
 
+  // Always ensure out/caption.txt is ready for TikTok/Reels/Telegram
+  const captionOutAbs = path.resolve(cwd, args.captionOut);
+  if (!fs.existsSync(captionOutAbs) || config.captionPost) {
+    writeCaptionFileIfAvailable(config, captionOutAbs);
+  }
+
   // Mirror config JSON into public/configs/ so Remotion's browser bundle can fetch dynamic configs
   const mirrorAbs = path.resolve(
     cwd,
@@ -382,6 +473,7 @@ function main() {
     duration_seconds: durationInSeconds,
     duration_frames: durationInFrames,
     props_file: args.propsOut,
+    caption_file: args.captionOut,
     tts_generated: String(generated),
   });
 

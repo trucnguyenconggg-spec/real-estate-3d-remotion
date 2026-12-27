@@ -8,6 +8,7 @@ import {
 } from "remotion";
 import type { TravelRouteConfig } from "../types/config";
 import { buildTimeline } from "../utils/timeline";
+import { buildShotSchedule } from "../utils/shotTimeline";
 
 interface AudioLayerProps {
   config: TravelRouteConfig;
@@ -15,12 +16,15 @@ interface AudioLayerProps {
 
 /**
  * Safely checks whether public/<voiceover> exists (supports both audio.voiceover and legacy audio.voiceoverPath).
- * - If present: plays voiceover at audio.voiceVolume (default 1.0) and ducks BGM to audio.bgmVolumeWhenVoice (default 0.15).
- * - If absent: runs BGM + refined SFX normally with zero errors.
+ * - If present: plays voiceover at audio.voiceVolume (default 1.0) and ducks gentle BGM to 0.15-0.18 (default 0.16).
+ * - If absent: runs BGM + refined transition SFX normally with zero errors.
+ * - Supports both fast-paced Reels 8-10 shot transitions and legacy multi-stop timelines.
  */
 export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
   const [hasVoiceover, setHasVoiceover] = useState(false);
+  const isShotMode = Boolean(config.shots && config.shots.length > 0);
   const timeline = useMemo(() => buildTimeline(config), [config]);
+  const shotSchedule = useMemo(() => buildShotSchedule(config), [config]);
 
   const voiceoverFile = config.audio.voiceover || config.audio.voiceoverPath;
   const bgmFile = config.audio.bgm || config.audio.sfx.ambientOcean;
@@ -64,23 +68,94 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
 
   const master = config.audio.masterVolume;
   const { sfx } = config.audio;
+  const totalFrames = isShotMode ? shotSchedule.totalFrames : timeline.totalFrames;
 
   const voiceVolume = config.audio.voiceVolume ?? 1.0;
-  const duckedBgmVolume =
-    config.audio.bgmVolumeWhenVoice ??
-    config.audio.ambientVolumeWithVoiceover ??
-    0.15;
+  const duckedBgmVolume = Math.max(
+    0.15,
+    Math.min(
+      0.18,
+      config.audio.bgmVolumeWhenVoice ??
+        config.audio.ambientVolumeWithVoiceover ??
+        0.16
+    )
+  );
 
-  // Automatically duck background music to 0.15 when voiceover is active
+  // Keep calm ambient bed smoothly at 0.15-0.18 when voiceover is active
   const ambientVolume = hasVoiceover
     ? duckedBgmVolume
-    : config.audio.ambientVolume * master;
+    : Math.min(0.22, config.audio.ambientVolume * master);
 
-  const sfxScale = hasVoiceover ? 0.62 : 1.0;
+  const sfxScale = hasVoiceover ? 0.48 : 0.85;
+
+  if (isShotMode) {
+    const shotEvents = shotSchedule.shots
+      .map((item, idx) => {
+        const kind =
+          item.shot.sfx ??
+          (idx === 0
+            ? "chime"
+            : item.shot.type === "map3d"
+              ? "whoosh"
+              : "pop");
+        if (kind === "none") return null;
+        return {
+          key: `shot-sfx-${idx}-${kind}`,
+          from: Math.max(0, item.startFrame),
+          kind,
+        };
+      })
+      .filter(
+        (ev): ev is { key: string; from: number; kind: "whoosh" | "pop" | "chime" } =>
+          Boolean(ev) && ev!.from < totalFrames - 6
+      );
+
+    return (
+      <>
+        {hasVoiceover && voiceoverFile ? (
+          <Sequence from={0} durationInFrames={totalFrames}>
+            <Audio src={staticFile(voiceoverFile)} volume={voiceVolume} />
+          </Sequence>
+        ) : null}
+
+        {bgmFile ? (
+          <Sequence from={0} durationInFrames={totalFrames}>
+            <Audio src={staticFile(bgmFile)} volume={ambientVolume} loop />
+          </Sequence>
+        ) : null}
+
+        {shotEvents.map((ev) => {
+          const src =
+            ev.kind === "whoosh"
+              ? sfx.whooshDeep
+              : ev.kind === "chime"
+                ? sfx.chimeWarm
+                : sfx.popSoft;
+          const dur =
+            ev.kind === "pop" ? 14 : ev.kind === "whoosh" ? 36 : 48;
+          const vol =
+            ev.kind === "pop"
+              ? 0.42 * master * sfxScale
+              : ev.kind === "whoosh"
+                ? 0.36 * master * sfxScale
+                : 0.28 * master * sfxScale;
+
+          return (
+            <Sequence
+              key={ev.key}
+              from={ev.from}
+              durationInFrames={Math.max(1, Math.min(dur, totalFrames - ev.from))}
+            >
+              <Audio src={staticFile(src)} volume={vol} />
+            </Sequence>
+          );
+        })}
+      </>
+    );
+  }
 
   const isSingleSpot = config.template === "single-spot";
 
-  // Deep velvety aerial whoosh on Hook/Transition, Stop flights (only first dive for single-spot), and Outro pullback
   const whooshFrames = [
     ...(config.hook.visualType === "photo" ? [] : [4]),
     ...(isSingleSpot
@@ -89,7 +164,6 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
     timeline.outro.start + 2,
   ].filter((f) => f >= 0 && f < timeline.totalFrames - 8);
 
-  // Warm soft pop synced to each photo card entrance (+ mystery pin if configured)
   const popFrames = [
     ...timeline.stops.map((s) => s.cardInFrame),
     ...(config.outro.mysteryPin ? [timeline.outro.mysteryPinFrame] : []),
@@ -103,21 +177,18 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
 
   return (
     <>
-      {/* Optional Voiceover Track (volume 1.0 when public/audio/<id>-vo.mp3 exists) */}
       {hasVoiceover && voiceoverFile ? (
         <Sequence from={0} durationInFrames={timeline.totalFrames}>
           <Audio src={staticFile(voiceoverFile)} volume={voiceVolume} />
         </Sequence>
       ) : null}
 
-      {/* Looping Coastal Ambient Bed (auto-ducks to 0.15 with voiceover) */}
       {bgmFile ? (
         <Sequence from={0} durationInFrames={timeline.totalFrames}>
           <Audio src={staticFile(bgmFile)} volume={ambientVolume} loop />
         </Sequence>
       ) : null}
 
-      {/* Subtle Warm Chime on Hook Reveal */}
       {timeline.totalFrames > 20 ? (
         <Sequence
           from={12}
@@ -130,7 +201,6 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
         </Sequence>
       ) : null}
 
-      {/* Deep, Clean Aerial Whooshes during Camera Flights */}
       {whooshFrames.map((fromFrame, idx) => (
         <Sequence
           key={`whoosh-${idx}`}
@@ -144,7 +214,6 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
         </Sequence>
       ))}
 
-      {/* Soft, Refined Pops when Photo Cards & Pins Appear */}
       {popFrames.map((fromFrame, idx) => (
         <Sequence
           key={`pop-${idx}`}
@@ -158,7 +227,6 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
         </Sequence>
       ))}
 
-      {/* Warm Closing Chime on Outro Card */}
       {closingChimeFrom < timeline.totalFrames - 4 ? (
         <Sequence from={closingChimeFrom} durationInFrames={closingChimeDur}>
           <Audio

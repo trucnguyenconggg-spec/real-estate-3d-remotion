@@ -14,6 +14,7 @@ import {
   useCurrentFrame,
 } from "remotion";
 import type {
+  LatLngTuple,
   LngLatTuple,
   RouteStopConfig,
   TravelRouteConfig,
@@ -26,6 +27,11 @@ import {
   latLngToLngLat,
   sampleCoastalSpline,
 } from "../utils/timeline";
+import {
+  buildShotSchedule,
+  computeShotMapCamera,
+  isFrameCoveredByOpaquePhotoShot,
+} from "../utils/shotTimeline";
 
 // Point MapLibre GL JS to the self-contained worker served from public/
 setWorkerUrl(staticFile("maplibre-gl-worker.mjs"));
@@ -46,12 +52,21 @@ export interface ProjectedStop {
   point: ScreenPoint;
 }
 
+export interface ProjectedShotPin {
+  point: ScreenPoint;
+  label: string;
+  sublabel?: string;
+  color: string;
+  shotProgress: number;
+}
+
 export interface MapProjectionSnapshot {
   routePoints: ScreenPoint[];
   routeProgress: number;
   distanceKm: number;
   isMoving: boolean;
   stops: ProjectedStop[];
+  activeShotPin: ProjectedShotPin | null;
   mysteryPinPoint: ScreenPoint | null;
   mysteryAnchorPoint: ScreenPoint | null;
   pitch: number;
@@ -64,6 +79,22 @@ interface MapScene3DProps {
   config?: TravelRouteConfig;
   configFile?: string;
   children?: (projection: MapProjectionSnapshot) => React.ReactNode;
+}
+
+interface UnifiedCameraPose {
+  center: LngLatTuple;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+  paddingTop: number;
+  paddingBottom: number;
+  activePin?: {
+    coordinates: LatLngTuple;
+    label: string;
+    sublabel?: string;
+    color: string;
+    shotProgress: number;
+  } | null;
 }
 
 function buildTerrainSatelliteStyle(
@@ -120,7 +151,7 @@ function projectRouteAndStops(
   config: TravelRouteConfig,
   splinePoints: LngLatTuple[],
   sync: { routeProgress: number; distanceKm: number; isMoving: boolean },
-  camera: { pitch: number; bearing: number; zoom: number }
+  camera: UnifiedCameraPose
 ): MapProjectionSnapshot {
   const routePoints: ScreenPoint[] = splinePoints.map((coord) => {
     const pt = map.project(coord);
@@ -134,6 +165,18 @@ function projectRouteAndStops(
       point: { x: pt.x * MAP_SCALE, y: pt.y * MAP_SCALE },
     };
   });
+
+  let activeShotPin: ProjectedShotPin | null = null;
+  if (camera.activePin) {
+    const pt = map.project(latLngToLngLat(camera.activePin.coordinates));
+    activeShotPin = {
+      point: { x: pt.x * MAP_SCALE, y: pt.y * MAP_SCALE },
+      label: camera.activePin.label,
+      sublabel: camera.activePin.sublabel,
+      color: camera.activePin.color,
+      shotProgress: camera.activePin.shotProgress,
+    };
+  }
 
   let mysteryPinPoint: ScreenPoint | null = null;
   let mysteryAnchorPoint: ScreenPoint | null = null;
@@ -157,6 +200,7 @@ function projectRouteAndStops(
     distanceKm: sync.distanceKm,
     isMoving: sync.isMoving,
     stops,
+    activeShotPin,
     mysteryPinPoint,
     mysteryAnchorPoint,
     pitch: camera.pitch,
@@ -166,17 +210,7 @@ function projectRouteAndStops(
   };
 }
 
-function applyScaledCamera(
-  map: MapLibreMap,
-  cam: {
-    center: LngLatTuple;
-    zoom: number;
-    pitch: number;
-    bearing: number;
-    paddingTop: number;
-    paddingBottom: number;
-  }
-) {
+function applyScaledCamera(map: MapLibreMap, cam: UnifiedCameraPose) {
   map.jumpTo({
     center: cam.center,
     zoom: cam.zoom - Math.log2(MAP_SCALE),
@@ -200,12 +234,7 @@ function applyScaledCamera(
 function createSafeMapLibreInstance(
   container: HTMLDivElement,
   config: TravelRouteConfig,
-  mountCam: {
-    center: LngLatTuple;
-    zoom: number;
-    pitch: number;
-    bearing: number;
-  }
+  mountCam: UnifiedCameraPose
 ): MapLibreMap {
   const baseOptions = {
     container,
@@ -272,7 +301,9 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     inputProps?.durationInFrames,
   ]);
 
+  const isShotMode = Boolean(config.shots && config.shots.length > 0);
   const timeline = useMemo(() => buildTimeline(config), [config]);
+  const shotSchedule = useMemo(() => buildShotSchedule(config), [config]);
 
   const frame = useCurrentFrame();
   const frameRef = useRef(frame);
@@ -290,6 +321,22 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     [config.routeWaypoints]
   );
 
+  const resolveCamForFrame = React.useCallback(
+    (targetFrame: number): UnifiedCameraPose => {
+      if (isShotMode) {
+        return computeShotMapCamera(targetFrame, config, shotSchedule);
+      }
+      return computeCameraState(
+        targetFrame,
+        config,
+        splinePoints,
+        waypointT,
+        timeline
+      );
+    },
+    [isShotMode, config, shotSchedule, splinePoints, waypointT, timeline]
+  );
+
   // Always compute exact distanceKm / routeProgress / isMoving synchronously for the current frame
   // so TopCornerHud NEVER gets stuck at 00.0 km during remotion still or initial mount.
   const liveSync = useMemo(
@@ -297,8 +344,8 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     [frame, config, waypointT, timeline]
   );
   const liveCam = useMemo(
-    () => computeCameraState(frame, config, splinePoints, waypointT, timeline),
-    [frame, config, splinePoints, waypointT, timeline]
+    () => resolveCamForFrame(frame),
+    [frame, resolveCamForFrame]
   );
 
   const [projection, setProjection] = useState<MapProjectionSnapshot>({
@@ -307,6 +354,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     distanceKm: liveSync.distanceKm,
     isMoving: liveSync.isMoving,
     stops: [],
+    activeShotPin: null,
     mysteryPinPoint: null,
     mysteryAnchorPoint: null,
     pitch: liveCam.pitch,
@@ -327,13 +375,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     initHandleRef.current = handle;
 
     const mountFrame = frameRef.current;
-    const mountCam = computeCameraState(
-      mountFrame,
-      config,
-      splinePoints,
-      waypointT,
-      timeline
-    );
+    const mountCam = resolveCamForFrame(mountFrame);
 
     let map: MapLibreMap;
     try {
@@ -378,13 +420,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       }
 
       const curFrame = frameRef.current;
-      const cam = computeCameraState(
-        curFrame,
-        config,
-        splinePoints,
-        waypointT,
-        timeline
-      );
+      const cam = resolveCamForFrame(curFrame);
       const sync = computeRouteSyncState(curFrame, config, waypointT, timeline);
 
       applyScaledCamera(map, cam);
@@ -410,13 +446,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     const waitForIdleAfterLoad = () => {
       if (disposed || settled) return;
       const curFrame = frameRef.current;
-      const cam = computeCameraState(
-        curFrame,
-        config,
-        splinePoints,
-        waypointT,
-        timeline
-      );
+      const cam = resolveCamForFrame(curFrame);
       applyScaledCamera(map, cam);
       map.triggerRepaint();
 
@@ -461,7 +491,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       lastRenderedFrameRef.current = null;
       setMapReady(false);
     };
-  }, [config, splinePoints, waypointT, timeline]);
+  }, [config, splinePoints, waypointT, timeline, resolveCamForFrame]);
 
   // 2. Frame-accurate deterministic camera + post-render pin/route projection sync
   useEffect(() => {
@@ -474,21 +504,17 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     }
     lastRenderedFrameRef.current = frame;
 
-    const cam = computeCameraState(
-      frame,
-      config,
-      splinePoints,
-      waypointT,
-      timeline
-    );
+    const cam = resolveCamForFrame(frame);
     const sync = computeRouteSyncState(frame, config, waypointT, timeline);
 
-    const isOpaquePhotoHook =
-      config.hook.visualType === "photo" &&
-      Boolean(config.hook.image) &&
-      frame < timeline.hook.end - 12;
+    // Skip expensive software WebGL repaints while an opaque full-screen photo completely covers the map
+    const isOpaquePhotoCover = isShotMode
+      ? isFrameCoveredByOpaquePhotoShot(frame, shotSchedule)
+      : config.hook.visualType === "photo" &&
+        Boolean(config.hook.image) &&
+        frame < timeline.hook.end - 12;
 
-    if (isOpaquePhotoHook) {
+    if (isOpaquePhotoCover) {
       return;
     }
 
@@ -522,8 +548,6 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       frameHandle = delayRender(`Syncing MapLibre terrain frame ${frame}`, {
         timeoutInMilliseconds: 15000,
       });
-      // For smooth frame-to-frame camera steps after initial load+idle, listen to `render`
-      // so we don't stall 2s/frame waiting on far-horizon background tile prefetching.
       map.once("render", done);
       timer = window.setTimeout(done, 650);
     }
@@ -537,7 +561,17 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
         done();
       };
     }
-  }, [frame, config, mapReady, splinePoints, waypointT, timeline]);
+  }, [
+    frame,
+    config,
+    mapReady,
+    splinePoints,
+    waypointT,
+    timeline,
+    isShotMode,
+    shotSchedule,
+    resolveCamForFrame,
+  ]);
 
   // Merge live deterministic distanceKm / routeProgress / isMoving into projection snapshot
   const mergedProjection = useMemo<MapProjectionSnapshot>(
@@ -585,7 +619,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
           inset: 0,
           pointerEvents: "none",
           background:
-            "linear-gradient(180deg, rgba(6, 14, 30, 0.72) 0%, rgba(8, 18, 38, 0.22) 18%, rgba(5, 12, 26, 0.0) 44%, rgba(5, 12, 26, 0.14) 64%, rgba(4, 9, 20, 0.84) 100%)",
+            "linear-gradient(180deg, rgba(6, 14, 30, 0.68) 0%, rgba(8, 18, 38, 0.18) 18%, rgba(5, 12, 26, 0.0) 44%, rgba(5, 12, 26, 0.14) 64%, rgba(4, 9, 20, 0.82) 100%)",
         }}
       />
 
