@@ -53,15 +53,18 @@ function parseArgs(argv) {
 
 function extractNarrationText(narration) {
   if (!narration) return "";
-  if (typeof narration === "string") return narration.trim();
+  const cleanLine = (raw) => {
+    const trimmed = String(raw || "")
+      .normalize("NFC")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!trimmed) return "";
+    return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+  };
+  if (typeof narration === "string") return cleanLine(narration);
   if (Array.isArray(narration)) {
     return narration
-      .map((item) => {
-        const line = typeof item === "string" ? item : item?.text || "";
-        const trimmed = line.trim();
-        if (!trimmed) return "";
-        return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-      })
+      .map((item) => cleanLine(typeof item === "string" ? item : item?.text || ""))
       .filter(Boolean)
       .join(" ");
   }

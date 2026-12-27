@@ -1,6 +1,7 @@
 import { staticFile } from "remotion";
 import defaultConfigRaw from "../../configs/default.json";
 import cuLaoMaiNhaConfigRaw from "../../configs/cu-lao-mai-nha.json";
+import ganhDaDiaConfigRaw from "../../configs/ganh-da-dia.json";
 import type {
   AudioConfig,
   RawTravelRouteConfig,
@@ -16,6 +17,10 @@ const BUNDLED_CONFIGS: Record<string, RawTravelRouteConfig> = {
   "cu-lao-mai-nha.json":
     cuLaoMaiNhaConfigRaw as unknown as RawTravelRouteConfig,
   "cu-lao-mai-nha": cuLaoMaiNhaConfigRaw as unknown as RawTravelRouteConfig,
+  "configs/ganh-da-dia.json":
+    ganhDaDiaConfigRaw as unknown as RawTravelRouteConfig,
+  "ganh-da-dia.json": ganhDaDiaConfigRaw as unknown as RawTravelRouteConfig,
+  "ganh-da-dia": ganhDaDiaConfigRaw as unknown as RawTravelRouteConfig,
   "configs/default.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
   "default.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
   "config.json": defaultConfigRaw as unknown as RawTravelRouteConfig,
@@ -105,9 +110,15 @@ export function normalizeConfig(
   }
 
   const routeWaypoints =
-    raw.routeWaypoints && raw.routeWaypoints.length >= 2
-      ? raw.routeWaypoints
-      : stops.map((s) => s.coordinates);
+    raw.template === "single-spot"
+      ? raw.routeWaypoints && raw.routeWaypoints.length > 0
+        ? raw.routeWaypoints
+        : stops.length > 0
+          ? [stops[0].coordinates]
+          : []
+      : raw.routeWaypoints && raw.routeWaypoints.length >= 2
+        ? raw.routeWaypoints
+        : stops.map((s) => s.coordinates);
 
   return {
     ...fallback,

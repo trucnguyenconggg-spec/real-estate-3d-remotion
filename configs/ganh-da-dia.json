@@ -1,0 +1,220 @@
+{
+  "id": "ganh-da-dia",
+  "title": "Vì sao gọi là Gành Đá Đĩa?",
+  "subtitle": "Gành Đá Đĩa · Tuy An, Phú Yên cũ (nay thuộc Đắk Lắk)",
+  "template": "single-spot",
+  "video": {
+    "id": "PhuYenTravelRouteV25",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationInSeconds": 34
+  },
+  "chrome": {
+    "topLeftLabel": "GÀNH ĐÁ ĐĨA",
+    "topRightLabel": "Bản đồ vệ tinh 3D",
+    "subBadge": "Rộng 50m · Dài 200m"
+  },
+  "hook": {
+    "visualType": "photo",
+    "durationSec": 3,
+    "image": "images/ganh-da-dia-hook.jpg",
+    "imageCredit": "Ảnh: Wikimedia Commons",
+    "eyebrow": "ĐỊA CHẤT PHÚ YÊN CŨ • ĐẮK LẮK",
+    "title": "VÌ SAO GỌI LÀ ĐÁ ĐĨA?",
+    "subtitle": "Hàng chục nghìn cột đá xếp chồng sát biển",
+    "note": "Mũi đá bazan 200 triệu năm tuổi nhô thẳng ra biển Đông"
+  },
+  "outro": {
+    "badge": "LƯU Ý KHI GHÉ GÀNH ĐÁ ĐĨA",
+    "question": "Nên đi sáng sớm hoặc xế chiều cho đỡ nắng, mang giày bám tốt vì đá bazan dễ trơn khi ướt."
+  },
+  "theme": {
+    "primaryGold": "#F5C451",
+    "amberGold": "#F59E0B",
+    "brightGold": "#FFE8A3",
+    "accentCyan": "#38BDF8",
+    "accentEmerald": "#34D399",
+    "accentCoral": "#FB923C",
+    "mysteryRed": "#EF4444",
+    "darkBg": "#060C18"
+  },
+  "map": {
+    "tileUrl": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "attribution": "Esri World Imagery",
+    "terrain": {
+      "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "encoding": "terrarium",
+      "exaggeration": 1.5
+    },
+    "overviewCenter": [13.3541, 109.2938],
+    "overviewZoom": 13.0,
+    "outroCenter": [13.3544, 109.2942],
+    "outroZoom": 14.4
+  },
+  "routeWaypoints": [
+    [13.3541, 109.2938]
+  ],
+  "waypoints": [
+    {
+      "id": "ganh-da-dia-dinh-vi",
+      "order": 1,
+      "legBadge": "NHỊP 1 • ĐỊNH VỊ MŨI ĐÁ",
+      "name": "Gành Đá Đĩa",
+      "shortName": "Gành Đá Đĩa",
+      "time": "50m × 200m",
+      "km": 0.0,
+      "caption": "Mũi đá đen rộng 50 mét, dài hơn 200 mét vươn ra biển",
+      "tip": "Nằm sát bờ biển xã An Ninh Đông cũ (nay thuộc tỉnh Đắk Lắk).",
+      "coordinates": [13.3541, 109.2938],
+      "routeWaypointIndex": 0,
+      "image": "images/ganh-da-dia.jpg",
+      "imageCredit": "Ảnh: Wikimedia (Đông Hồ)",
+      "color": "#38BDF8",
+      "camera": {
+        "zoom": 15.8,
+        "pitch": 64,
+        "bearingStart": -36,
+        "bearingEnd": -16
+      }
+    },
+    {
+      "id": "ganh-da-dia-nui-lua",
+      "order": 2,
+      "legBadge": "NHỊP 2 • NGUỒN GỐC NÚI LỬA",
+      "name": "Cột đá bazan lăng trụ",
+      "shortName": "Gành Đá Đĩa",
+      "time": "200 triệu năm",
+      "km": 0.0,
+      "caption": "Dung nham phun trào gặp nước biển lạnh, co rút nứt gãy",
+      "tip": "Tạo thành mặt cắt hình lục giác, ngũ giác và tứ giác tự nhiên.",
+      "coordinates": [13.3541, 109.2938],
+      "routeWaypointIndex": 0,
+      "image": "images/ganh-da-dia-basalt-closeup.jpg",
+      "imageCredit": "Ảnh: Wikimedia Commons",
+      "color": "#FB923C",
+      "camera": {
+        "zoom": 16.3,
+        "pitch": 66,
+        "bearingStart": -16,
+        "bearingEnd": 10
+      }
+    },
+    {
+      "id": "ganh-da-dia-ten-goi",
+      "order": 3,
+      "legBadge": "NHỊP 3 • LÝ DO TÊN GỌI",
+      "name": "Xếp chồng như chồng đĩa",
+      "shortName": "Gành Đá Đĩa",
+      "time": "Góc nhìn trên cao",
+      "km": 0.0,
+      "caption": "Hàng chục nghìn cột đá đen xếp san sát như chồng đĩa khổng lồ",
+      "coordinates": [13.3541, 109.2938],
+      "routeWaypointIndex": 0,
+      "image": "images/ganh-da-dia-overview.jpg",
+      "imageCredit": "Ảnh: Wikimedia Commons",
+      "color": "#F5C451",
+      "camera": {
+        "zoom": 15.5,
+        "pitch": 56,
+        "bearingStart": 10,
+        "bearingEnd": 34
+      }
+    }
+  ],
+  "narration": [
+    {
+      "id": "hook",
+      "phase": "hook",
+      "text": "Đá ở đây sao lại xếp tròn đều như ai gọt rồi chồng lên nhau vậy?"
+    },
+    {
+      "id": "dinh-vi",
+      "phase": "waypoint",
+      "waypointIndex": 0,
+      "text": "Đây là Gành Đá Đĩa, mũi đá đen nằm sát bờ biển Phú Yên cũ. Bãi đá rộng chừng năm mươi mét, dài hơn hai trăm mét vươn thẳng ra biển."
+    },
+    {
+      "id": "nguon-goc",
+      "phase": "waypoint",
+      "waypointIndex": 1,
+      "text": "Cách đây khoảng hai trăm triệu năm, dung nham núi lửa phun trào rồi chảy ra biển. Gặp nước lạnh đột ngột, đá đông cứng, co rút thành cột lăng trụ nhiều cạnh."
+    },
+    {
+      "id": "ten-goi",
+      "phase": "waypoint",
+      "waypointIndex": 2,
+      "text": "Nhìn từ trên cao, hàng chục nghìn cột đá đen xếp sát cạnh đều tăm tắp. Trông giống hệt những chồng đĩa khổng lồ bên biển, nên dân gọi Gành Đá Đĩa."
+    },
+    {
+      "id": "outro",
+      "phase": "outro",
+      "text": "Nên đi sáng sớm hoặc xế chiều cho mát, mang giày bám tốt vì đá ướt dễ trơn."
+    }
+  ],
+  "keywords": [
+    {
+      "id": "kw-hook",
+      "startSec": 0.2,
+      "endSec": 2.9,
+      "text": "VÌ SAO GỌI LÀ ĐÁ ĐĨA?",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-nhip-1",
+      "startSec": 3.8,
+      "endSec": 11.4,
+      "text": "MŨI ĐÁ VƯƠN RA BIỂN",
+      "variant": "cyan",
+      "animation": "slide"
+    },
+    {
+      "id": "kw-nhip-2a",
+      "startSec": 12.2,
+      "endSec": 16.4,
+      "text": "DUNG NHAM GẶP NƯỚC LẠNH",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-nhip-2b",
+      "startSec": 16.6,
+      "endSec": 20.6,
+      "text": "CỘT ĐÁ LĂNG TRỤ",
+      "variant": "white-outline",
+      "animation": "slide"
+    },
+    {
+      "id": "kw-nhip-3",
+      "startSec": 21.4,
+      "endSec": 29.4,
+      "text": "XẾP NHƯ CHỒNG ĐĨA LỚN",
+      "variant": "amber",
+      "animation": "pop"
+    },
+    {
+      "id": "kw-outro",
+      "startSec": 30.2,
+      "endSec": 33.8,
+      "text": "MANG GIÀY CHỐNG TRƠN",
+      "variant": "cyan",
+      "animation": "pop"
+    }
+  ],
+  "audio": {
+    "enabled": true,
+    "voiceover": "audio/ganh-da-dia-vo.mp3",
+    "bgm": "sfx/ambient-ocean.wav",
+    "voiceVolume": 1.0,
+    "bgmVolumeWhenVoice": 0.15,
+    "masterVolume": 0.92,
+    "ambientVolume": 0.24,
+    "sfx": {
+      "whooshDeep": "sfx/whoosh-deep.wav",
+      "popSoft": "sfx/pop-soft.wav",
+      "chimeWarm": "sfx/chime-warm.wav",
+      "ambientOcean": "sfx/ambient-ocean.wav"
+    }
+  }
+}

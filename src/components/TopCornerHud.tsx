@@ -1,5 +1,5 @@
 import React from "react";
-import { Compass, Gauge, Globe2 } from "lucide-react";
+import { Compass, Gauge, Globe2, MapPin } from "lucide-react";
 import type { TravelRouteConfig } from "../types/config";
 import { SAFE_ZONES } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
@@ -20,6 +20,9 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
   distanceKm,
   isMoving,
 }) => {
+  const isSingleSpot = config.template === "single-spot";
+  const subBadgeText = config.chrome.subBadge;
+
   return (
     <div
       style={{
@@ -34,7 +37,7 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
         zIndex: 50,
       }}
     >
-      {/* Top-Left Column: LỘ TRÌNH PHÚ YÊN + Live Km Counter directly underneath */}
+      {/* Top-Left Column: Title Pill + Sub-badge (single-spot) or Live Km Counter (tour-map) */}
       <div
         style={{
           display: "flex",
@@ -74,54 +77,88 @@ export const TopCornerHud: React.FC<TopCornerHudProps> = ({
           </span>
         </div>
 
-        {/* Live Synchronized Odometer / Distance Counter (00.0 km -> 72.5 km) */}
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "10px 20px",
-            borderRadius: 999,
-            background: "rgba(8, 18, 36, 0.84)",
-            border: isMoving
-              ? `1.5px solid ${config.theme.accentCyan}`
-              : "1.5px solid rgba(56, 189, 248, 0.38)",
-            boxShadow: isMoving
-              ? `0 8px 26px rgba(0, 0, 0, 0.46), 0 0 22px ${config.theme.accentCyan}55`
-              : "0 8px 22px rgba(0, 0, 0, 0.4)",
-          }}
-        >
-          <Gauge
-            size={19}
-            color={isMoving ? config.theme.accentCyan : config.theme.brightGold}
-            strokeWidth={2.4}
-          />
-          <span
-            style={{
-              fontFamily: FONTS.display,
-              fontSize: 23,
-              fontWeight: 900,
-              letterSpacing: "0.06em",
-              color: "#FFFFFF",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {formatKm(distanceKm)}
-          </span>
+        {/* Single-spot scale/location sub-badge OR Tour-map synchronized Km odometer */}
+        {isSingleSpot ? (
+          subBadgeText ? (
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 9,
+                padding: "9px 18px",
+                borderRadius: 999,
+                background: "rgba(8, 18, 36, 0.84)",
+                border: "1.5px solid rgba(56, 189, 248, 0.44)",
+                boxShadow: "0 8px 22px rgba(0, 0, 0, 0.4)",
+              }}
+            >
+              <MapPin
+                size={17}
+                color={config.theme.accentCyan}
+                strokeWidth={2.4}
+              />
+              <span
+                style={{
+                  fontFamily: FONTS.display,
+                  fontSize: 17,
+                  fontWeight: 800,
+                  letterSpacing: "0.06em",
+                  color: "#E2E8F0",
+                }}
+              >
+                {subBadgeText}
+              </span>
+            </div>
+          ) : null
+        ) : (
           <div
             style={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              backgroundColor: isMoving
-                ? config.theme.accentEmerald
-                : config.theme.primaryGold,
-              boxShadow: `0 0 10px ${
-                isMoving ? config.theme.accentEmerald : config.theme.primaryGold
-              }`,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 10,
+              padding: "10px 20px",
+              borderRadius: 999,
+              background: "rgba(8, 18, 36, 0.84)",
+              border: isMoving
+                ? `1.5px solid ${config.theme.accentCyan}`
+                : "1.5px solid rgba(56, 189, 248, 0.38)",
+              boxShadow: isMoving
+                ? `0 8px 26px rgba(0, 0, 0, 0.46), 0 0 22px ${config.theme.accentCyan}55`
+                : "0 8px 22px rgba(0, 0, 0, 0.4)",
             }}
-          />
-        </div>
+          >
+            <Gauge
+              size={19}
+              color={isMoving ? config.theme.accentCyan : config.theme.brightGold}
+              strokeWidth={2.4}
+            />
+            <span
+              style={{
+                fontFamily: FONTS.display,
+                fontSize: 23,
+                fontWeight: 900,
+                letterSpacing: "0.06em",
+                color: "#FFFFFF",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {formatKm(distanceKm)}
+            </span>
+            <div
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                backgroundColor: isMoving
+                  ? config.theme.accentEmerald
+                  : config.theme.primaryGold,
+                boxShadow: `0 0 10px ${
+                  isMoving ? config.theme.accentEmerald : config.theme.primaryGold
+                }`,
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Top-Right Fixed Badge: Bản đồ vệ tinh 3D */}

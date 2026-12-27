@@ -102,6 +102,7 @@ export interface TravelRouteConfig {
   chrome: {
     topLeftLabel: string;
     topRightLabel: string;
+    subBadge?: string;
   };
   hook: HookConfig;
   outro: {

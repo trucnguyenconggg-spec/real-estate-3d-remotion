@@ -78,10 +78,14 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
 
   const sfxScale = hasVoiceover ? 0.62 : 1.0;
 
-  // Deep velvety aerial whoosh on Hook/Transition, Stop flights, and Outro pullback
+  const isSingleSpot = config.template === "single-spot";
+
+  // Deep velvety aerial whoosh on Hook/Transition, Stop flights (only first dive for single-spot), and Outro pullback
   const whooshFrames = [
     ...(config.hook.visualType === "photo" ? [] : [4]),
-    ...timeline.stops.map((s) => s.legStart + 2),
+    ...(isSingleSpot
+      ? timeline.stops.slice(0, 1).map((s) => s.legStart + 2)
+      : timeline.stops.map((s) => s.legStart + 2)),
     timeline.outro.start + 2,
   ].filter((f) => f >= 0 && f < timeline.totalFrames - 8);
 

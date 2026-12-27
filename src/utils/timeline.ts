@@ -157,18 +157,24 @@ export function buildTimeline(config: TravelRouteConfig): ComputedTimeline {
   const outroStart = Math.max(hookEnd + 30, totalFrames - outroFrames);
   const availableStopFrames = Math.max(30, outroStart - hookEnd);
 
-  // Weight each stop duration by matching narration text length (if provided) so voiceover & scenes align naturally
-  const weights = stops.map((_, idx) => {
+  // Weight each stop duration by matching narration text length (clamped within +/-18% of average so all beats stay balanced)
+  const rawWeights = stops.map((_, idx) => {
     const seg = config.narration?.find(
       (n) => n.phase === "waypoint" && n.waypointIndex === idx
     );
-    return seg ? Math.max(35, seg.text.length) : 100;
+    return seg ? Math.max(45, seg.text.length) : 100;
   });
+  const avgWeight =
+    rawWeights.reduce((acc, w) => acc + w, 0) / Math.max(1, rawWeights.length);
+  const weights = rawWeights.map((w) =>
+    Math.min(avgWeight * 1.18, Math.max(avgWeight * 0.82, w))
+  );
   const totalWeight = Math.max(
     1,
     weights.reduce((acc, w) => acc + w, 0)
   );
 
+  const isSingleSpot = config.template === "single-spot";
   const stopSchedules: StopSchedule[] = [];
   let cursor = hookEnd;
 
@@ -184,14 +190,17 @@ export function buildTimeline(config: TravelRouteConfig): ComputedTimeline {
     const legEnd = isLast ? outroStart : Math.min(outroStart, cursor + slice);
     const legDur = Math.max(30, legEnd - legStart);
 
-    // Smooth aerial flight into the stop, followed by dwell + photo card
-    const flyFrames = Math.min(
-      Math.round(1.5 * fps),
-      Math.max(Math.round(0.7 * fps), Math.round(legDur * 0.24))
-    );
+    // Smooth dive-in for Stop 1; gentler transition between same-spot beats in single-spot mode
+    const flyFrames =
+      isSingleSpot && idx > 0
+        ? Math.min(Math.round(0.65 * fps), Math.max(14, Math.round(legDur * 0.1)))
+        : Math.min(
+            Math.round(1.4 * fps),
+            Math.max(Math.round(0.7 * fps), Math.round(legDur * 0.22))
+          );
     const arriveFrame = Math.min(legEnd - 18, legStart + flyFrames);
     const cardInFrame = Math.min(legEnd - 14, arriveFrame + 4);
-    const cardOutFrame = Math.max(cardInFrame + 16, legEnd - 12);
+    const cardOutFrame = Math.max(cardInFrame + 16, legEnd - 10);
 
     stopSchedules.push({
       id: stop.id,
@@ -522,6 +531,7 @@ export function computeCameraState(
     }
 
     // Flight smoothly tracking the route along the curved spline to stop i + 1
+    // (or continuous 3D drone orbit when staying on the same landmark in single-spot mode)
     const nextStop = stops[i + 1];
     const nextSched = sched[i + 1];
     if (nextStop && nextSched && frame <= nextSched.arriveFrame) {
@@ -531,14 +541,28 @@ export function computeCameraState(
         [0, 1],
         { ...clamp, easing: Easing.bezier(0.36, 0, 0.22, 1) }
       );
-      const splineT = (stopT[i] ?? 0) + ((stopT[i + 1] ?? 1) - (stopT[i] ?? 0)) * flyP;
-      const center = evaluateSplineAt(splinePoints, splineT);
-
       const distSpan = Math.hypot(
         nextStop.coordinates[0] - curStop.coordinates[0],
         nextStop.coordinates[1] - curStop.coordinates[1]
       );
-      const zoomDip = Math.min(2.0, Math.max(0.65, distSpan * 12.0));
+      const isSameSpot =
+        config.template === "single-spot" || distSpan < 0.0005;
+
+      const curLngLat = latLngToLngLat(curStop.coordinates);
+      const nextLngLat = latLngToLngLat(nextStop.coordinates);
+      const center: LngLatTuple = isSameSpot
+        ? [
+            curLngLat[0] + (nextLngLat[0] - curLngLat[0]) * flyP,
+            curLngLat[1] + (nextLngLat[1] - curLngLat[1]) * flyP,
+          ]
+        : evaluateSplineAt(
+            splinePoints,
+            (stopT[i] ?? 0) + ((stopT[i + 1] ?? 1) - (stopT[i] ?? 0)) * flyP
+          );
+
+      const zoomDip = isSameSpot
+        ? 0
+        : Math.min(2.0, Math.max(0.65, distSpan * 12.0));
       const baseZoom =
         curStop.camera.zoom +
         0.16 +
@@ -548,7 +572,7 @@ export function computeCameraState(
       const pitch =
         curStop.camera.pitch +
         (nextStop.camera.pitch - curStop.camera.pitch) * flyP -
-        Math.sin(flyP * Math.PI) * 5;
+        (isSameSpot ? 0 : Math.sin(flyP * Math.PI) * 5);
 
       const bearing =
         curStop.camera.bearingEnd +
@@ -560,8 +584,9 @@ export function computeCameraState(
         pitch,
         bearing,
         paddingTop: SAFE_ZONES.mapPaddingTop,
-        paddingBottom:
-          SAFE_ZONES.mapPaddingBottom - Math.sin(flyP * Math.PI) * 180,
+        paddingBottom: isSameSpot
+          ? SAFE_ZONES.mapPaddingBottom
+          : SAFE_ZONES.mapPaddingBottom - Math.sin(flyP * Math.PI) * 180,
       };
     }
   }

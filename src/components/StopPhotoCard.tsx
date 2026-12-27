@@ -44,7 +44,8 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
         const sched = timeline.stops[idx];
         if (!sched) return null;
         const localIn = frame - sched.cardInFrame;
-        if (localIn < -4 || frame > sched.cardOutFrame + 16) {
+        const exitEnd = Math.min(sched.legEnd, sched.cardOutFrame + 10);
+        if (localIn < -2 || frame > exitEnd) {
           return null;
         }
 
@@ -56,7 +57,7 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
 
         const exitProgress = interpolate(
           frame,
-          [sched.cardOutFrame, sched.cardOutFrame + 12],
+          [sched.cardOutFrame, exitEnd],
           [0, 1],
           { ...clamp, easing: Easing.bezier(0.4, 0, 0.2, 1) }
         );
@@ -250,7 +251,8 @@ export const StopPhotoCard: React.FC<StopPhotoCardProps> = ({ config }) => {
                         flexShrink: 0,
                       }}
                     >
-                      0{stop.order} / 0{config.stops.length}
+                      {String(idx + 1).padStart(2, "0")} /{" "}
+                      {String(config.stops.length).padStart(2, "0")}
                     </span>
                   </div>
 

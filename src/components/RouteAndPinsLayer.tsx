@@ -181,14 +181,21 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
     pitch,
   } = projection;
 
-  // Single clean continuous glowing solid route path along [0..routeProgress] (NO redundant dashed blue lines!)
-  const activeRoutePathD =
-    routeProgress > 0.001 ? buildRangePath(routePoints, 0, routeProgress) : "";
+  const isSingleSpot =
+    config.template === "single-spot" || routePoints.length < 2;
 
-  // Exact GPS marker head position & smooth heading angle (100% synced with routeProgress)
+  // Single clean continuous glowing solid route path along [0..routeProgress] (disabled for single-spot videos)
+  const activeRoutePathD =
+    !isSingleSpot && routeProgress > 0.001
+      ? buildRangePath(routePoints, 0, routeProgress)
+      : "";
+
+  // Exact GPS marker head position & smooth heading angle (disabled for single-spot videos)
   const firstArrive = timeline.stops[0].arriveFrame;
   const showMotorcycle =
-    frame >= firstArrive - 4 && frame < timeline.outro.start + 14;
+    !isSingleSpot &&
+    frame >= firstArrive - 4 &&
+    frame < timeline.outro.start + 14;
   const motoPos = evalScreenAt(routePoints, routeProgress);
   const motoAngleDeg = computeTangentAngleDeg(routePoints, routeProgress);
   const motoOpacity = interpolate(
@@ -211,6 +218,18 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
     [0, 1],
     clamp
   );
+
+  // For single-spot mode (multiple explanatory beats pinned to 1 exact GPS landmark),
+  // render a single unified pin that stays anchored to the landmark without stacking duplicate pins.
+  const visibleStops = React.useMemo(() => {
+    if (!isSingleSpot || stops.length === 0) return stops.map((s, idx) => ({ ...s, idx }));
+    const activeIdx = timeline.stops.findIndex(
+      (sched) => frame >= sched.legStart && frame <= sched.legEnd
+    );
+    const chosenIdx = activeIdx >= 0 ? activeIdx : 0;
+    const chosen = stops[chosenIdx] ?? stops[0];
+    return [{ ...chosen, idx: chosenIdx }];
+  }, [isSingleSpot, stops, timeline.stops, frame]);
 
   const mysteryPin = config.outro.mysteryPin;
   const mysteryAge = frame - timeline.outro.mysteryPinFrame;
@@ -284,10 +303,12 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
       </svg>
 
       {/* Bottom-Tip-Anchored Coordinate Pins + 3D Ground-Projected Radar Pulse Waves */}
-      {stops.map(({ stop, point }, idx) => {
+      {visibleStops.map(({ stop, point, idx }) => {
         const sched = timeline.stops[idx];
         if (!sched) return null;
-        const revealFrame = sched.arriveFrame - 6;
+        const revealFrame = isSingleSpot
+          ? timeline.stops[0].arriveFrame - 6
+          : sched.arriveFrame - 6;
         if (frame < revealFrame) return null;
 
         if (
@@ -299,8 +320,9 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
           return null;
         }
 
-        const isActiveStop =
-          frame >= revealFrame && frame <= sched.legEnd + 8 && !isOutro;
+        const isActiveStop = isSingleSpot
+          ? frame >= revealFrame && !isOutro
+          : frame >= revealFrame && frame <= sched.legEnd + 8 && !isOutro;
 
         const pinSpring = spring({
           frame: frame - revealFrame,

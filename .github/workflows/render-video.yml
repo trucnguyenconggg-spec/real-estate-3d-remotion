@@ -173,20 +173,24 @@ jobs:
           TOTAL_FRAMES: ${{ steps.tts.outputs.duration_frames }}
         run: |
           mkdir -p out
-          rm -f out/preview-frame-*.png
+          rm -f out/preview-*.png
           PROPS_JSON=$(jq -c . out/render-props.json)
           MAX_FRAME=$((TOTAL_FRAMES - 1))
-          if [ "$MAX_FRAME" -lt 1 ]; then MAX_FRAME=900; fi
+          if [ "$MAX_FRAME" -lt 120 ]; then MAX_FRAME=900; fi
 
-          echo "Previewing ${COMP} with props: ${PROPS_JSON} (max frame: ${MAX_FRAME})"
+          F1=30
+          F2=$((TOTAL_FRAMES * 22 / 100))
+          F3=$((TOTAL_FRAMES * 48 / 100))
+          F4=$((TOTAL_FRAMES * 74 / 100))
 
-          for REQ_FRAME in 30 300 600 900; do
-            F="$REQ_FRAME"
-            if [ "$F" -gt "$MAX_FRAME" ]; then
-              F="$MAX_FRAME"
-            fi
-            OUT_IMG="out/preview-frame-${REQ_FRAME}.png"
-            echo "Rendering still frame=${F} -> ${OUT_IMG}..."
+          echo "Previewing ${COMP} with props: ${PROPS_JSON} (frames: ${F1}, ${F2}, ${F3}, ${F4} / max ${MAX_FRAME})"
+
+          for PAIR in "1-hook:${F1}" "2-card01:${F2}" "3-card02:${F3}" "4-card03:${F4}"; do
+            LABEL="${PAIR%%:*}"
+            F="${PAIR##*:}"
+            if [ "$F" -gt "$MAX_FRAME" ]; then F="$MAX_FRAME"; fi
+            OUT_IMG="out/preview-${LABEL}-f${F}.png"
+            echo "Rendering still ${LABEL} (frame=${F}) -> ${OUT_IMG}..."
             if ! npx remotion still src/index.ts "$COMP" "$OUT_IMG" \
               --frame="$F" \
               --props="$PROPS_JSON" \
@@ -199,7 +203,7 @@ jobs:
             fi
           done
 
-          ls -lh out/preview-frame-*.png out/*.mp3 2>/dev/null || true
+          ls -lh out/preview-*.png out/*.mp3 2>/dev/null || true
 
       - name: Upload Preview Artifact (4 stills + mp3)
         if: ${{ inputs.mode == 'preview' }}
@@ -207,7 +211,7 @@ jobs:
         with:
           name: preview-${{ steps.cfg.outputs.config_name }}
           path: |
-            out/preview-frame-*.png
+            out/preview-*.png
             out/*.mp3
           retention-days: 7
 

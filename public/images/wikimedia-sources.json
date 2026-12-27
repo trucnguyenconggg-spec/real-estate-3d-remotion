@@ -4,34 +4,45 @@
     "title": "File:Dien Cape Lighthouse.jpg",
     "author": "Christophe95",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/de/Dien_Cape_Lighthouse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dien_Cape_Lighthouse.jpg"
   },
   "thap-nghinh-phong": {
     "file": "images/thap-nghinh-phong.jpg",
     "title": "File:Tuy Hoà beach, Phú Yên.jpg",
     "author": "Baoothersks",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Tuy_Ho%C3%A0_beach%2C_Ph%C3%BA_Y%C3%AAn.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tuy_Ho%C3%A0_beach,_Ph%C3%BA_Y%C3%AAn.jpg"
   },
   "bai-xep": {
     "file": "images/bai-xep.jpg",
     "title": "File:Bãi Xép 1.jpg",
     "author": "Christophe95",
     "license": "CC BY-SA 4.0",
-    "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/B%C3%A3i_X%C3%A9p_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
-  },
-  "dam-o-loan": {
-    "file": "images/dam-o-loan.jpg",
-    "title": "File:Đầm Ô Loan, An Hiệp, Tuy An, Phú Yên.jpeg",
-    "author": "Linhcandng (thảo luận)",
-    "license": "CC BY-SA 3.0",
-    "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/%C4%90%E1%BA%A7m_%C3%94_Loan%2C_An_Hi%E1%BB%87p%2C_Tuy_An%2C_Ph%C3%BA_Y%C3%AAn.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:B%C3%A3i_X%C3%A9p_1.jpg"
   },
   "ganh-da-dia": {
     "file": "images/ganh-da-dia.jpg",
     "title": "File:Gành Đá Đĩa.jpg",
     "author": "Đông Hồ",
     "license": "CC BY-SA 2.0",
-    "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5d/G%C3%A0nh_%C4%90%C3%A1_%C4%90%C4%A9a.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:G%C3%A0nh_%C4%90%C3%A1_%C4%90%C4%A9a.jpg"
+  },
+  "ganh-da-dia-hook": {
+    "file": "images/ganh-da-dia-hook.jpg",
+    "title": "File:Gành Đá Đĩa - Phú Yên.jpg",
+    "license": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:G%C3%A0nh_%C4%90%C3%A1_%C4%90%C4%A9a_-_Ph%C3%BA_Y%C3%AAn.jpg"
+  },
+  "ganh-da-dia-basalt-closeup": {
+    "file": "images/ganh-da-dia-basalt-closeup.jpg",
+    "title": "File:Basalt rocks at Gành Đá Đĩa.jpg",
+    "license": "CC BY 2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Basalt_rocks_at_G%C3%A0nh_%C4%90%C3%A1_%C4%90%C4%A9a.jpg"
+  },
+  "ganh-da-dia-overview": {
+    "file": "images/ganh-da-dia-overview.jpg",
+    "title": "File:Ganh Da Dia in 2010.jpg",
+    "license": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ganh_Da_Dia_in_2010.jpg"
   }
 }
