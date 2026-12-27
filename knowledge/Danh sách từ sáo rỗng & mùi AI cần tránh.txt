@@ -1,0 +1,54 @@
+================================================================
+DANH SÁCH TỪ SÁO RỖNG, MÙI AI & TỪ THÔ CẦN CẤM (BLACKLIST)
+================================================================
+
+1. NHÓM TÍNH TỪ SÁO RỖNG, QUẢNG CÁO CÔNG NGHIỆP (CẤM DÙNG)
+- hoang sơ
+- thiên đường / thiên đường biển đảo
+- tuyệt tác / kiệt tác thiên nhiên
+- đẹp đến nao lòng / đẹp mê hồn / đẹp quên lối về / đẹp không tì vết
+- bức tranh thủy mặc / bức tranh sơn thủy
+- viên ngọc thô / viên ngọc ẩn giấu
+- điểm đến lý tưởng
+- bình yên khó tả / thư thái tâm hồn
+- chạm đến cảm xúc / xao xuyến / say đắm lòng người
+- lộng lẫy / tráng lệ / kỳ vĩ / ngoạn mục (khi nói về cảnh bình dị)
+
+2. NHÓM CỤM TỪ KÊU GỌI & KẾT BÀI "MÙI AI" (CẤM DÙNG)
+- nhất định phải thử / không thể bỏ qua
+- trải nghiệm khó quên / kỷ niệm đáng nhớ
+- hứa hẹn mang đến / chắc chắn sẽ làm bạn hài lòng
+- còn chần chờ gì nữa
+- xách ba lô lên và đi
+- ngay hôm nay / hãy lưu lại ngay
+- trốn phố / chữa lành / healing (tránh lạm dụng)
+- cực đã / siêu đỉnh / đỉnh của chóp / cháy máy / sống ảo triệu view
+- đừng quên thả tim, bình luận và đăng ký kênh nhé
+
+3. NHÓM TỪ NGỮ THÔ, PHÁN XÉT TIÊU CỰC (CẤM TUYỆT ĐỐI)
+- không có gì chơi
+- chẳng có gì
+- chán ngắt / nhạt nhẽo
+- quê mùa / lạc hậu
+- vắng tanh không bóng người (nếu mang nghĩa chê bai)
+- dở ẹc / tệ hại
+
+4. BẢNG QUY ĐỔI: TRÁNH VIẾT -> NÊN VIẾT (CHO AI HỌC)
+- [TRÁNH]: "Một thiên đường hoang sơ đẹp đến nao lòng để trốn phố."
+  [NÊN]:   "Hòn đảo này gần như chưa có hàng quán, ra đây chỉ có biển với gió."
+
+- [TRÁNH]: "Nước biển trong xanh tuyệt đẹp, trải nghiệm lặn san hô cực đã."
+  [NÊN]:   "Nước trong thấy cát dưới chân, mang kính lặn xuống là thấy san hô ngay."
+
+- [TRÁNH]: "Chỗ này không có gì chơi đâu, cứ chạy thẳng qua."
+  [NÊN]:   "Chạy thẳng qua cầu rồi ghé bè ăn hải sản tươi là hợp lý nhất."
+
+- [TRÁNH]: "Còn chần chờ gì nữa, xách ba lô lên và đi ngay hôm nay!"
+  [NÊN]:   "Bữa nào biển êm thì sắp xếp đi một chuyến, nhớ mang theo nước ngọt nghen."
+
+- [TRÁNH]: "Hứa hẹn mang đến cảm giác bình yên khó tả khi đón bình minh."
+  [NÊN]:   "Sáng dậy sớm ngồi ngay bãi trước đón mặt trời lên, trời mát rượi."
+
+5. QUY TẮC KIỂM DUYỆT CUỐI TRƯỚC KHI XUẤT KỊCH BẢN
+- Rà lại toàn bộ lời thoại (narration) và chữ màn hình (keyword): nếu dính bất kỳ từ nào ở mục 1, 2, 3 -> tự động viết lại bằng chi tiết thực tế.
+- Keyword hiển thị trên màn hình tối đa 3-5 chữ, tuyệt đối không cắt ghép thành câu tiêu cực.

@@ -1,0 +1,45 @@
+================================================================
+HỒ SƠ NGÔN NGỮ & NẾP SINH HOẠT PHÚ YÊN (DÙNG CHO AI VIẾT KỊCH BẢN)
+================================================================
+
+1. NGUYÊN TẮC SỬ DỤNG
+- Chỉ điểm xuyết 1-2 từ địa phương nhẹ nhàng trong mỗi đoạn để tạo cảm giác người bản địa kể chuyện.
+- KHÔNG lạm dụng từ địa phương quá nặng (dễ làm người xem vùng khác khó hiểu và làm giọng đọc AI / TTS phát âm bị cứng).
+- Ưu tiên câu ngắn, thẳng thắn, mộc mạc, nói đúng sự thật.
+
+2. TỪ NGỮ & KHẨU NGỮ HAY DÙNG (CHỌN LỌC DỄ NGHE)
+- Từ đệm / câu hỏi nhẹ:
+  + chi (gì) -> "về chi", "đi đâu chi xa"
+  + bữa nay (hôm nay), bữa mô (hôm nào) -> "bữa nay biển êm"
+  + xíu (một chút) -> "chạy thêm xíu nữa là tới"
+  + nghen / nha (nhé) -> "nhớ mang nước ngọt theo nghen"
+  + hông / hổng (không) -> "đi cỡ 15 phút chứ mấy, hổng xa đâu"
+  + quá trời (rất nhiều) -> "sáng sớm ghe vô cá tôm quá trời"
+  + chừng (khoảng) -> "chạy cano chừng 15 đến 20 phút"
+
+- Động từ & danh từ chỉ đường, biển đảo:
+  + quẹo (rẽ) -> "quẹo phải vô đường bê tông"
+  + tấp vô / ghé (ghé vào) -> "tấp vô bến cá mua hải sản"
+  + vô bờ / ra khơi -> "ghe vừa vô bờ lúc 5 giờ sáng"
+  + gành / ghềnh -> "ghềnh đá", "gành đá"
+  + bãi ngang, bến cá, vũng, đầm, cù lao
+  + ghe máy, thuyền thúng, cano
+
+3. NẾP SINH HOẠT & NHỊP SỐNG ĐỊA PHƯƠNG
+- Nhịp sống buổi sáng:
+  + Người dân vùng biển dậy rất sớm. Từ 4h30 - 6h sáng là lúc ghe thuyền vô bờ, chợ cá và các bến cá nhộn nhịp nhất, hải sản tươi rói và giá rẻ.
+  + Thói quen uống cà phê sáng sớm (cà phê cóc, cà phê bờ kè) trước khi nắng lên.
+- Nhịp sống buổi trưa & chiều:
+  + Miền Trung trưa nắng gắt (11h - 14h), đường phố và bãi biển thường vắng, người dân nghỉ trưa.
+  + Từ 15h30 - 16h trở đi trời dịu nắng mới là giờ đẹp nhất để ra biển tắm, hóng gió, đi dạo bờ kè hoặc ăn vặt.
+- Mùa biển & thời tiết:
+  + Biển êm, nước trong đẹp nhất thường từ tháng 3 đến tháng 8 dương lịch (rất hợp đi đảo, lặn ngắm san hô).
+  + Khoảng tháng 10 đến tháng 12 thường có gió bấc, mưa và sóng lớn; đi đảo hay đi ghe cần xem thời tiết kỹ trước khi ra bến.
+- Ẩm thực gắn với đời sống (gọi đúng tên):
+  + Bánh hỏi lòng heo, bánh canh hẹ, cơm gà, mắt cá ngừ đại dương, sò huyết, ghẹ, mực nháy (mực tươi vừa câu lên còn nhấp nháy), bò một nắng muối kiến vàng.
+- Tính cách người bản địa:
+  + Thật thà, hiếu khách kiểu bình dị, nói chuyện trực diện, ít nói vòng vo hay khen ngợi hoa mỹ.
+
+4. CÁCH KỂ CHUYỆN CHUẨN GU
+- Thay vì tả cảnh bằng mỹ từ, hãy tả bằng chi tiết cụ thể: giờ đi, thời gian chạy xe/cano, mặt nước nhìn thấy gì, có quán xá hay không, cần chuẩn bị đồ gì.
+- Giữ giọng điệu như đang chỉ đường cho một người bạn phương xa mới tới chơi.
