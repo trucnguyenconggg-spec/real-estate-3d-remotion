@@ -30,6 +30,12 @@ import {
 // Point MapLibre GL JS to the self-contained worker served from public/
 setWorkerUrl(staticFile("maplibre-gl-worker.mjs"));
 
+const MAPLIBRE_LOAD_TIMEOUT_MS = 10000;
+// Render MapLibre WebGL2 terrain canvas at 540x960 and upscale 2x via CSS transform:
+// cuts CPU software WebGL (swangle/swiftshader) triangle & fragment cost by ~4x
+// while keeping all DOM cards, pins, radar waves, and typography at native 1080x1920!
+const MAP_SCALE = 2;
+
 export interface ScreenPoint {
   x: number;
   y: number;
@@ -78,7 +84,6 @@ function buildTerrainSatelliteStyle(
         tiles: [config.map.terrain.tileUrl],
         encoding: config.map.terrain.encoding,
         tileSize: 256,
-        // Keep maxzoom at 12 for reliable, fast CPU software WebGL (swangle/swiftshader) rendering
         maxzoom: 12,
       },
     },
@@ -119,14 +124,14 @@ function projectRouteAndStops(
 ): MapProjectionSnapshot {
   const routePoints: ScreenPoint[] = splinePoints.map((coord) => {
     const pt = map.project(coord);
-    return { x: pt.x, y: pt.y };
+    return { x: pt.x * MAP_SCALE, y: pt.y * MAP_SCALE };
   });
 
   const stops: ProjectedStop[] = config.stops.map((stop) => {
     const pt = map.project(latLngToLngLat(stop.coordinates));
     return {
       stop,
-      point: { x: pt.x, y: pt.y },
+      point: { x: pt.x * MAP_SCALE, y: pt.y * MAP_SCALE },
     };
   });
 
@@ -139,8 +144,11 @@ function projectRouteAndStops(
     const anchorPt = map.project(
       latLngToLngLat(config.outro.mysteryPin.anchorFrom)
     );
-    mysteryPinPoint = { x: mysteryPt.x, y: mysteryPt.y };
-    mysteryAnchorPoint = { x: anchorPt.x, y: anchorPt.y };
+    mysteryPinPoint = { x: mysteryPt.x * MAP_SCALE, y: mysteryPt.y * MAP_SCALE };
+    mysteryAnchorPoint = {
+      x: anchorPt.x * MAP_SCALE,
+      y: anchorPt.y * MAP_SCALE,
+    };
   }
 
   return {
@@ -156,6 +164,31 @@ function projectRouteAndStops(
     zoom: camera.zoom,
     ready: true,
   };
+}
+
+function applyScaledCamera(
+  map: MapLibreMap,
+  cam: {
+    center: LngLatTuple;
+    zoom: number;
+    pitch: number;
+    bearing: number;
+    paddingTop: number;
+    paddingBottom: number;
+  }
+) {
+  map.jumpTo({
+    center: cam.center,
+    zoom: cam.zoom - Math.log2(MAP_SCALE),
+    pitch: cam.pitch,
+    bearing: cam.bearing,
+    padding: {
+      top: cam.paddingTop / MAP_SCALE,
+      bottom: cam.paddingBottom / MAP_SCALE,
+      left: 0,
+      right: 0,
+    },
+  });
 }
 
 /**
@@ -178,7 +211,7 @@ function createSafeMapLibreInstance(
     container,
     style: buildTerrainSatelliteStyle(config),
     center: mountCam.center,
-    zoom: mountCam.zoom,
+    zoom: mountCam.zoom - Math.log2(MAP_SCALE),
     pitch: mountCam.pitch,
     bearing: mountCam.bearing,
     maxPitch: 75,
@@ -249,6 +282,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
   const mapRef = useRef<MapLibreMap | null>(null);
   const isLoadedRef = useRef(false);
   const initHandleRef = useRef<number | null>(null);
+  const lastRenderedFrameRef = useRef<number | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
   const { points: splinePoints, waypointT } = useMemo(
@@ -256,27 +290,39 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     [config.routeWaypoints]
   );
 
+  // Always compute exact distanceKm / routeProgress / isMoving synchronously for the current frame
+  // so TopCornerHud NEVER gets stuck at 00.0 km during remotion still or initial mount.
+  const liveSync = useMemo(
+    () => computeRouteSyncState(frame, config, waypointT, timeline),
+    [frame, config, waypointT, timeline]
+  );
+  const liveCam = useMemo(
+    () => computeCameraState(frame, config, splinePoints, waypointT, timeline),
+    [frame, config, splinePoints, waypointT, timeline]
+  );
+
   const [projection, setProjection] = useState<MapProjectionSnapshot>({
     routePoints: [],
-    routeProgress: 0,
-    distanceKm: 0,
-    isMoving: false,
+    routeProgress: liveSync.routeProgress,
+    distanceKm: liveSync.distanceKm,
+    isMoving: liveSync.isMoving,
     stops: [],
     mysteryPinPoint: null,
     mysteryAnchorPoint: null,
-    pitch: 54,
-    bearing: -16,
-    zoom: 10,
+    pitch: liveCam.pitch,
+    bearing: liveCam.bearing,
+    zoom: liveCam.zoom,
     ready: false,
   });
 
-  // 1. Initialize MapLibre GL JS + AWS 3D Terrain (CPU swangle/swiftshader & GPU compatible)
+  // 1. Initialize MapLibre GL JS + AWS 3D Terrain and strictly wait for BOTH `load` AND `idle`
+  //    (with 10s fallback timeout) so remotion still & preview never capture a black canvas.
   useEffect(() => {
     if (!containerRef.current) return;
 
     const handle = delayRender(
-      "Initializing MapLibre 3D satellite + AWS Terrain canvas",
-      { timeoutInMilliseconds: 30000 }
+      "Waiting for MapLibre 3D satellite + AWS Terrain load & idle",
+      { timeoutInMilliseconds: 25000 }
     );
     initHandleRef.current = handle;
 
@@ -302,17 +348,35 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     }
 
     map.setPadding({
-      top: mountCam.paddingTop,
-      bottom: mountCam.paddingBottom,
+      top: mountCam.paddingTop / MAP_SCALE,
+      bottom: mountCam.paddingBottom / MAP_SCALE,
       left: 0,
       right: 0,
     });
 
     mapRef.current = map;
 
+    let disposed = false;
+    let settled = false;
+    let fallbackTimer: number | null = null;
+
+    const releaseInitHandle = () => {
+      if (initHandleRef.current !== null) {
+        const h = initHandleRef.current;
+        initHandleRef.current = null;
+        continueRender(h);
+      }
+    };
+
     const finishInit = () => {
-      if (isLoadedRef.current) return;
+      if (disposed || settled) return;
+      settled = true;
       isLoadedRef.current = true;
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+
       const curFrame = frameRef.current;
       const cam = computeCameraState(
         curFrame,
@@ -322,35 +386,61 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
         timeline
       );
       const sync = computeRouteSyncState(curFrame, config, waypointT, timeline);
-      map.jumpTo({
-        center: cam.center,
-        zoom: cam.zoom,
-        pitch: cam.pitch,
-        bearing: cam.bearing,
-        padding: {
-          top: cam.paddingTop,
-          bottom: cam.paddingBottom,
-          left: 0,
-          right: 0,
-        },
-      });
+
+      applyScaledCamera(map, cam);
+      map.triggerRepaint();
+
+      lastRenderedFrameRef.current = curFrame;
       setProjection(projectRouteAndStops(map, config, splinePoints, sync, cam));
       setMapReady(true);
 
+      // Flush two animation frames so WebGL buffer & React overlays commit before capture
       requestAnimationFrame(() => {
-        if (initHandleRef.current !== null) {
-          continueRender(initHandleRef.current);
-          initHandleRef.current = null;
-        }
+        requestAnimationFrame(() => {
+          if (!disposed) {
+            releaseInitHandle();
+          }
+        });
       });
     };
 
-    const fallbackTimer = window.setTimeout(finishInit, 14000);
+    // 10-second safety timeout so render/still can never hang indefinitely on slow tile CDNs
+    fallbackTimer = window.setTimeout(finishInit, MAPLIBRE_LOAD_TIMEOUT_MS);
 
-    map.once("idle", () => {
-      window.clearTimeout(fallbackTimer);
-      finishInit();
-    });
+    const waitForIdleAfterLoad = () => {
+      if (disposed || settled) return;
+      const curFrame = frameRef.current;
+      const cam = computeCameraState(
+        curFrame,
+        config,
+        splinePoints,
+        waypointT,
+        timeline
+      );
+      applyScaledCamera(map, cam);
+      map.triggerRepaint();
+
+      const onIdleCheck = () => {
+        if (disposed || settled) return;
+        if (map.loaded() && map.areTilesLoaded()) {
+          finishInit();
+        } else {
+          map.once("idle", onIdleCheck);
+        }
+      };
+
+      if (map.loaded() && map.areTilesLoaded()) {
+        finishInit();
+      } else {
+        map.once("idle", onIdleCheck);
+      }
+    };
+
+    if (map.loaded()) {
+      waitForIdleAfterLoad();
+    } else {
+      map.once("load", waitForIdleAfterLoad);
+    }
 
     map.on("error", (ev) => {
       if (ev?.error) {
@@ -359,22 +449,30 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     });
 
     return () => {
-      window.clearTimeout(fallbackTimer);
-      if (initHandleRef.current !== null) {
-        continueRender(initHandleRef.current);
-        initHandleRef.current = null;
+      disposed = true;
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
       }
+      releaseInitHandle();
       map.remove();
       mapRef.current = null;
       isLoadedRef.current = false;
+      lastRenderedFrameRef.current = null;
       setMapReady(false);
     };
   }, [config, splinePoints, waypointT, timeline]);
 
-  // 2. Frame-accurate deterministic camera + post-terrain-render pin/route projection sync
+  // 2. Frame-accurate deterministic camera + post-render pin/route projection sync
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
+
+    // If init just finished on this exact frame (e.g. remotion still), projection & tiles are already painted
+    if (lastRenderedFrameRef.current === frame) {
+      return;
+    }
+    lastRenderedFrameRef.current = frame;
 
     const cam = computeCameraState(
       frame,
@@ -384,6 +482,15 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       timeline
     );
     const sync = computeRouteSyncState(frame, config, waypointT, timeline);
+
+    const isOpaquePhotoHook =
+      config.hook.visualType === "photo" &&
+      Boolean(config.hook.image) &&
+      frame < timeline.hook.end - 12;
+
+    if (isOpaquePhotoHook) {
+      return;
+    }
 
     const { isRendering } = getRemotionEnvironment();
     let frameHandle: number | null = null;
@@ -397,12 +504,17 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
     const done = () => {
       if (resolved) return;
       resolved = true;
-      if (timer !== null) window.clearTimeout(timer);
-      // Re-project after terrain DEM tiles finish updating so 3D pin anchors never drift
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+      map.off("render", done);
+      map.off("idle", done);
       syncProjection();
       if (frameHandle !== null) {
-        continueRender(frameHandle);
+        const h = frameHandle;
         frameHandle = null;
+        continueRender(h);
       }
     };
 
@@ -410,27 +522,14 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       frameHandle = delayRender(`Syncing MapLibre terrain frame ${frame}`, {
         timeoutInMilliseconds: 15000,
       });
-      timer = window.setTimeout(done, 1800);
-      if (map.areTilesLoaded()) {
-        map.once("render", done);
-      } else {
-        map.once("idle", done);
-      }
+      // For smooth frame-to-frame camera steps after initial load+idle, listen to `render`
+      // so we don't stall 2s/frame waiting on far-horizon background tile prefetching.
+      map.once("render", done);
+      timer = window.setTimeout(done, 650);
     }
 
-    map.jumpTo({
-      center: cam.center,
-      zoom: cam.zoom,
-      pitch: cam.pitch,
-      bearing: cam.bearing,
-      padding: {
-        top: cam.paddingTop,
-        bottom: cam.paddingBottom,
-        left: 0,
-        right: 0,
-      },
-    });
-
+    applyScaledCamera(map, cam);
+    map.triggerRepaint();
     syncProjection();
 
     if (isRendering) {
@@ -439,6 +538,20 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
       };
     }
   }, [frame, config, mapReady, splinePoints, waypointT, timeline]);
+
+  // Merge live deterministic distanceKm / routeProgress / isMoving into projection snapshot
+  const mergedProjection = useMemo<MapProjectionSnapshot>(
+    () => ({
+      ...projection,
+      routeProgress: liveSync.routeProgress,
+      distanceKm: liveSync.distanceKm,
+      isMoving: liveSync.isMoving,
+      pitch: liveCam.pitch,
+      bearing: liveCam.bearing,
+      zoom: liveCam.zoom,
+    }),
+    [projection, liveSync, liveCam]
+  );
 
   return (
     <div
@@ -451,14 +564,17 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
         backgroundColor: config.theme.darkBg,
       }}
     >
-      {/* Full Native 1080x1920 MapLibre GL JS WebGL2 3D Terrain Canvas */}
+      {/* 540x960 MapLibre GL JS WebGL2 3D Terrain Canvas upscaled 2x cleanly to 1080x1920 */}
       <div
         ref={containerRef}
         style={{
           position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
+          top: 0,
+          left: 0,
+          width: config.video.width / MAP_SCALE,
+          height: config.video.height / MAP_SCALE,
+          transform: `scale(${MAP_SCALE})`,
+          transformOrigin: "0 0",
         }}
       />
 
@@ -473,7 +589,7 @@ export const MapScene3D: React.FC<MapScene3DProps> = ({
         }}
       />
 
-      {children ? children(projection) : null}
+      {children ? children(mergedProjection) : null}
     </div>
   );
 };

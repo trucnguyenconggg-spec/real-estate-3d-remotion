@@ -125,6 +125,76 @@ export function buildTimeline(config: TravelRouteConfig): ComputedTimeline {
     };
   }
 
+  // If all stops have explicit voiceover segment timestamps (from ffprobe per-beat synthesis),
+  // align hook, stop legs, and outro frame-accurately to the exact spoken beats!
+  const hookSeg = config.narration?.find((n) => n.phase === "hook");
+  const outroSeg = config.narration?.find((n) => n.phase === "outro");
+  const stopSegs = stops.map((_, idx) =>
+    config.narration?.find(
+      (n) => n.phase === "waypoint" && n.waypointIndex === idx
+    )
+  );
+  const hasExactBeatTimings =
+    typeof hookSeg?.endSec === "number" &&
+    typeof outroSeg?.startSec === "number" &&
+    stopSegs.length === stops.length &&
+    stopSegs.every(
+      (s) => typeof s?.startSec === "number" && typeof s?.endSec === "number"
+    );
+
+  if (hasExactBeatTimings) {
+    const firstStopStartF = Math.round((stopSegs[0]!.startSec as number) * fps);
+    const exactHookEnd = Math.max(
+      Math.round(2 * fps),
+      Math.min(firstStopStartF, Math.round((hookSeg!.endSec as number) * fps) + 4)
+    );
+    const exactOutroStart = Math.min(
+      totalFrames - Math.round(2 * fps),
+      Math.round((outroSeg!.startSec as number) * fps)
+    );
+    const isSingleSpot = config.template === "single-spot";
+
+    const exactStops: StopSchedule[] = stops.map((stop, idx) => {
+      const seg = stopSegs[idx]!;
+      const nextSeg = stopSegs[idx + 1];
+      const legStart = idx === 0 ? exactHookEnd : Math.round((seg.startSec as number) * fps);
+      const legEnd = nextSeg
+        ? Math.round((nextSeg.startSec as number) * fps)
+        : exactOutroStart;
+      const legDur = Math.max(30, legEnd - legStart);
+      const flyFrames =
+        isSingleSpot && idx > 0
+          ? Math.min(18, Math.round(legDur * 0.08))
+          : Math.min(Math.round(1.1 * fps), Math.round(legDur * 0.16));
+      const arriveFrame = Math.min(legEnd - 18, legStart + flyFrames);
+      const cardInFrame = Math.min(legEnd - 14, arriveFrame + 2);
+      const cardOutFrame = Math.max(cardInFrame + 16, legEnd - 10);
+
+      return {
+        id: stop.id,
+        legStart,
+        arriveFrame,
+        cardInFrame,
+        cardOutFrame,
+        legEnd,
+      };
+    });
+
+    return {
+      fps,
+      totalFrames,
+      hook: { start: 0, end: exactHookEnd },
+      stops: exactStops,
+      outro: {
+        start: exactOutroStart,
+        settledFrame: Math.min(totalFrames - 8, exactOutroStart + Math.round(1.2 * fps)),
+        mysteryPinFrame: Math.min(totalFrames - 10, exactOutroStart + Math.round(0.8 * fps)),
+        ctaInFrame: Math.min(totalFrames - 10, exactOutroStart + Math.round(0.35 * fps)),
+        end: totalFrames,
+      },
+    };
+  }
+
   const hookSec =
     config.hook.durationSec ?? (config.hook.visualType === "photo" ? 3 : 4);
   const hookEnd = Math.min(

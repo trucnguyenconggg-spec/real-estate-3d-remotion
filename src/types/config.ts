@@ -47,11 +47,18 @@ export interface MysteryPinConfig {
   label: string;
 }
 
+export interface NarrationProsody {
+  rate?: string;
+  pitch?: string;
+  pauseAfterSec?: number;
+}
+
 export interface NarrationSegment {
   id: string;
   phase?: "hook" | "waypoint" | "outro";
   waypointIndex?: number;
   text: string;
+  prosody?: NarrationProsody;
   startSec?: number;
   endSec?: number;
 }
@@ -74,6 +81,7 @@ export interface AudioConfig {
   ambientVolumeWithVoiceover: number;
   voiceoverPath: string;
   voiceover?: string;
+  voice?: string;
   bgm?: string;
   voiceVolume?: number;
   bgmVolumeWhenVoice?: number;

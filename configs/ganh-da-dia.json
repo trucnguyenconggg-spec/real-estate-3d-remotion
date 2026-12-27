@@ -8,7 +8,7 @@
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "durationInSeconds": 34
+    "durationInSeconds": 44.35
   },
   "chrome": {
     "topLeftLabel": "GÀNH ĐÁ ĐĨA",
@@ -17,7 +17,7 @@
   },
   "hook": {
     "visualType": "photo",
-    "durationSec": 3,
+    "durationSec": 4.7,
     "image": "images/ganh-da-dia-hook.jpg",
     "imageCredit": "Ảnh: Wikimedia Commons",
     "eyebrow": "ĐỊA CHẤT PHÚ YÊN CŨ • ĐẮK LẮK",
@@ -126,77 +126,112 @@
     {
       "id": "hook",
       "phase": "hook",
-      "text": "Đá ở đây sao lại xếp tròn đều như ai gọt rồi chồng lên nhau vậy?"
+      "startSec": 0,
+      "endSec": 4.64,
+      "text": "Đá ở đây sao lại xếp tròn đều, như ai gọt rồi chồng lên nhau vậy?",
+      "prosody": {
+        "rate": "+3%",
+        "pitch": "+0Hz",
+        "pauseAfterSec": 0.42
+      }
     },
     {
       "id": "dinh-vi",
       "phase": "waypoint",
       "waypointIndex": 0,
-      "text": "Đây là Gành Đá Đĩa, mũi đá đen nằm sát bờ biển Phú Yên cũ. Bãi đá rộng chừng năm mươi mét, dài hơn hai trăm mét vươn thẳng ra biển."
+      "startSec": 5.06,
+      "endSec": 14.85,
+      "text": "Đây là Gành Đá Đĩa, mũi đá đen nằm sát bờ biển Phú Yên cũ. Bãi đá rộng chừng năm mươi mét, dài hơn hai trăm mét, vươn thẳng ra biển.",
+      "prosody": {
+        "rate": "-2%",
+        "pitch": "+0Hz",
+        "pauseAfterSec": 0.48
+      }
     },
     {
       "id": "nguon-goc",
       "phase": "waypoint",
       "waypointIndex": 1,
-      "text": "Cách đây khoảng hai trăm triệu năm, dung nham núi lửa phun trào rồi chảy ra biển. Gặp nước lạnh đột ngột, đá đông cứng, co rút thành cột lăng trụ nhiều cạnh."
+      "startSec": 15.33,
+      "endSec": 26.31,
+      "text": "Cách đây khoảng hai trăm triệu năm, dung nham núi lửa phun trào, rồi chảy ra biển. Gặp nước lạnh đột ngột, đá đông cứng, co rút thành cột lăng trụ nhiều cạnh.",
+      "prosody": {
+        "rate": "-6%",
+        "pitch": "+0Hz",
+        "pauseAfterSec": 0.48
+      }
     },
     {
       "id": "ten-goi",
       "phase": "waypoint",
       "waypointIndex": 2,
-      "text": "Nhìn từ trên cao, hàng chục nghìn cột đá đen xếp sát cạnh đều tăm tắp. Trông giống hệt những chồng đĩa khổng lồ bên biển, nên dân gọi Gành Đá Đĩa."
+      "startSec": 26.79,
+      "endSec": 36.88,
+      "text": "Nhìn từ trên cao, hàng chục nghìn cột đá đen xếp sát cạnh, đều tăm tắp. Trông giống hệt những chồng đĩa khổng lồ bên biển, nên dân gọi Gành Đá Đĩa.",
+      "prosody": {
+        "rate": "-1%",
+        "pitch": "+0Hz",
+        "pauseAfterSec": 0.5
+      }
     },
     {
       "id": "outro",
       "phase": "outro",
-      "text": "Nên đi sáng sớm hoặc xế chiều cho mát, mang giày bám tốt vì đá ướt dễ trơn."
+      "startSec": 37.38,
+      "endSec": 43.23,
+      "text": "Nên đi sáng sớm hoặc xế chiều cho mát, nhớ mang giày bám tốt vì đá ướt dễ trơn nhé.",
+      "prosody": {
+        "rate": "-4%",
+        "pitch": "+0Hz",
+        "pauseAfterSec": 0
+      }
     }
   ],
   "keywords": [
     {
       "id": "kw-hook",
       "startSec": 0.2,
-      "endSec": 2.9,
+      "endSec": 4.6,
       "text": "VÌ SAO GỌI LÀ ĐÁ ĐĨA?",
       "variant": "amber",
       "animation": "pop"
     },
     {
       "id": "kw-nhip-1",
-      "startSec": 3.8,
-      "endSec": 11.4,
+      "startSec": 5.6,
+      "endSec": 14.6,
       "text": "MŨI ĐÁ VƯƠN RA BIỂN",
       "variant": "cyan",
       "animation": "slide"
     },
     {
       "id": "kw-nhip-2a",
-      "startSec": 12.2,
-      "endSec": 16.4,
+      "startSec": 15.6,
+      "endSec": 20.8,
       "text": "DUNG NHAM GẶP NƯỚC LẠNH",
       "variant": "amber",
       "animation": "pop"
     },
     {
       "id": "kw-nhip-2b",
-      "startSec": 16.6,
-      "endSec": 20.6,
+      "startSec": 21.0,
+      "endSec": 26.1,
       "text": "CỘT ĐÁ LĂNG TRỤ",
       "variant": "white-outline",
       "animation": "slide"
     },
     {
       "id": "kw-nhip-3",
-      "startSec": 21.4,
-      "endSec": 29.4,
+      "startSec": 27.1,
+      "endSec": 36.7,
       "text": "XẾP NHƯ CHỒNG ĐĨA LỚN",
       "variant": "amber",
       "animation": "pop"
     },
     {
       "id": "kw-outro",
-      "startSec": 30.2,
-      "endSec": 33.8,
+      "startSec": 37.6,
+      "endSec": 44.0,
       "text": "MANG GIÀY CHỐNG TRƠN",
       "variant": "cyan",
       "animation": "pop"
@@ -204,6 +239,7 @@
   ],
   "audio": {
     "enabled": true,
+    "voice": "vi-VN-HoaiMyNeural",
     "voiceover": "audio/ganh-da-dia-vo.mp3",
     "bgm": "sfx/ambient-ocean.wav",
     "voiceVolume": 1.0,

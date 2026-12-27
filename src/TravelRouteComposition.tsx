@@ -14,6 +14,7 @@ import { clamp } from "./utils/timeline";
 
 export type TravelRouteCompositionProps = {
   configFile?: string;
+  fps?: number;
   durationInSeconds?: number;
   durationInFrames?: number;
   config?: TravelRouteConfig;

@@ -221,15 +221,17 @@ export const RouteAndPinsLayer: React.FC<RouteAndPinsLayerProps> = ({
 
   // For single-spot mode (multiple explanatory beats pinned to 1 exact GPS landmark),
   // render a single unified pin that stays anchored to the landmark without stacking duplicate pins.
-  const visibleStops = React.useMemo(() => {
-    if (!isSingleSpot || stops.length === 0) return stops.map((s, idx) => ({ ...s, idx }));
+  const visibleStops = (() => {
+    if (!isSingleSpot || stops.length === 0) {
+      return stops.map((s, idx) => ({ ...s, idx }));
+    }
     const activeIdx = timeline.stops.findIndex(
       (sched) => frame >= sched.legStart && frame <= sched.legEnd
     );
     const chosenIdx = activeIdx >= 0 ? activeIdx : 0;
     const chosen = stops[chosenIdx] ?? stops[0];
     return [{ ...chosen, idx: chosenIdx }];
-  }, [isSingleSpot, stops, timeline.stops, frame]);
+  })();
 
   const mysteryPin = config.outro.mysteryPin;
   const mysteryAge = frame - timeline.outro.mysteryPinFrame;

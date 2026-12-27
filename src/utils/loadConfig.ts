@@ -28,6 +28,7 @@ const BUNDLED_CONFIGS: Record<string, RawTravelRouteConfig> = {
 };
 
 export interface ConfigOverrides {
+  fps?: number;
   durationInSeconds?: number;
   durationInFrames?: number;
 }
@@ -90,7 +91,13 @@ export function normalizeConfig(
         ? raw.waypoints
         : fallbackStops;
 
-  const fps = raw.video?.fps ?? fallback.video.fps;
+  const fps =
+    typeof overrides?.fps === "number" &&
+    Number.isFinite(overrides.fps) &&
+    overrides.fps >= 12 &&
+    overrides.fps <= 60
+      ? Math.round(overrides.fps)
+      : raw.video?.fps ?? fallback.video.fps;
   const authoredDuration =
     raw.video?.durationInSeconds ?? fallback.video.durationInSeconds;
 

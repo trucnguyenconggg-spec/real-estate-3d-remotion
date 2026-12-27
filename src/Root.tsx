@@ -23,6 +23,7 @@ const calculateTravelMetadata: CalculateMetadataFunction<
   const selectedFile =
     props.configFile || mergedInput?.configFile || DEFAULT_CONFIG_FILE;
   const resolvedConfig = await resolveConfigAsync(selectedFile, {
+    fps: props.fps ?? mergedInput?.fps,
     durationInSeconds:
       props.durationInSeconds ?? mergedInput?.durationInSeconds,
     durationInFrames: props.durationInFrames ?? mergedInput?.durationInFrames,
@@ -50,6 +51,7 @@ export const RemotionRoot: React.FC = () => {
   const rawInput = getInputProps() as TravelRouteCompositionProps | undefined;
   const initialConfigFile = rawInput?.configFile || DEFAULT_CONFIG_FILE;
   const initialConfig = resolveConfigSync(initialConfigFile, {
+    fps: rawInput?.fps,
     durationInSeconds: rawInput?.durationInSeconds,
     durationInFrames: rawInput?.durationInFrames,
   });
@@ -71,6 +73,7 @@ export const RemotionRoot: React.FC = () => {
         height={video.height}
         defaultProps={{
           configFile: initialConfigFile,
+          fps: rawInput?.fps,
           durationInSeconds: rawInput?.durationInSeconds,
           durationInFrames: rawInput?.durationInFrames,
         }}
