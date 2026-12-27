@@ -3,13 +3,11 @@ import { AbsoluteFill, getInputProps, interpolate, useCurrentFrame } from "remot
 import type { TravelRouteConfig } from "./types/config";
 import { resolveConfigSync } from "./utils/loadConfig";
 import { MapScene3D } from "./components/MapScene3D";
-import { TopCornerHud } from "./components/TopCornerHud";
 import { RouteAndPinsLayer } from "./components/RouteAndPinsLayer";
 import { ShotMapPinOverlay } from "./components/ShotMapPinOverlay";
 import { ReelsShotLayer } from "./components/ReelsShotLayer";
 import { ReelsCaption } from "./components/ReelsCaption";
 import { HookOverlay } from "./components/HookOverlay";
-import { StopPhotoCard } from "./components/StopPhotoCard";
 import { KeywordSubtitle } from "./components/KeywordSubtitle";
 import { OutroOverlay } from "./components/OutroOverlay";
 import { AudioLayer } from "./components/AudioLayer";
@@ -53,7 +51,7 @@ export const TravelRouteComposition: React.FC<TravelRouteCompositionProps> = ({
 
   const frame = useCurrentFrame();
   const isShotMode = Boolean(config.shots && config.shots.length > 0);
-  const introFade = interpolate(frame, [0, isShotMode ? 6 : 12], [1, 0], clamp);
+  const introFade = interpolate(frame, [0, isShotMode ? 8 : 12], [1, 0], clamp);
 
   return (
     <AbsoluteFill
@@ -62,40 +60,52 @@ export const TravelRouteComposition: React.FC<TravelRouteCompositionProps> = ({
         overflow: "hidden",
       }}
     >
-      {/* Persistent Live 3D MapLibre GL JS (AWS Terrain) + Pins + Top Frosted HUD */}
-      <MapScene3D config={config} configFile={configFile}>
-        {(projection) => (
-          <>
-            {isShotMode ? (
+      {/* Unified Cinematic Color Grade across both 3D Satellite Map and Full-Screen Real Photos */}
+      <AbsoluteFill
+        style={{
+          filter: "contrast(1.05) saturate(1.08) sepia(0.06)",
+        }}
+      >
+        {/* Clean HUD-free Live 3D MapLibre GL JS (AWS Terrain) + Minimalist Pin */}
+        <MapScene3D config={config} configFile={configFile}>
+          {(projection) =>
+            isShotMode ? (
               <ShotMapPinOverlay projection={projection} />
             ) : (
               <RouteAndPinsLayer config={config} projection={projection} />
-            )}
-            <TopCornerHud
-              config={config}
-              distanceKm={projection.distanceKm}
-              isMoving={projection.isMoving}
-            />
+            )
+          }
+        </MapScene3D>
+
+        {isShotMode ? (
+          /* Full-Screen 9:16 Photos (Ken Burns) <-> Live 3D Map shots with smooth transitions */
+          <ReelsShotLayer config={config} />
+        ) : (
+          /* Legacy configs: keep full-screen photo hook & outro without corner HUD or cramped photo cards */
+          <>
+            <HookOverlay config={config} />
+            <OutroOverlay config={config} />
           </>
         )}
-      </MapScene3D>
+      </AbsoluteFill>
 
+      {/* Cinematic 4-Corner Soft Vignette + Gentle Lower-Third Scrim for Minimalist Subtitles */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          zIndex: 42,
+          background: [
+            "radial-gradient(ellipse 88% 82% at 50% 46%, rgba(0, 0, 0, 0) 44%, rgba(4, 9, 18, 0.36) 100%)",
+            "linear-gradient(180deg, rgba(4, 9, 18, 0.16) 0%, rgba(4, 9, 18, 0) 16%, rgba(4, 9, 18, 0) 58%, rgba(4, 9, 18, 0.42) 76%, rgba(4, 9, 18, 0.78) 100%)",
+          ].join(", "),
+        }}
+      />
+
+      {/* Minimalist Short-Film Subtitles (Lower 1/3 Safe Zone, Smooth 8px Fade-In Glide) */}
       {isShotMode ? (
-        <>
-          {/* Fast-paced 2-3s/shot Reels Sequencer (@remotion/transitions: Full-Screen Photos <-> 3D Map) */}
-          <ReelsShotLayer config={config} />
-
-          {/* Dynamic 3-5 word Reels Captions (@remotion/captions, spring pop-in, #FACC15 highlight) */}
-          <ReelsCaption config={config} />
-        </>
+        <ReelsCaption config={config} />
       ) : (
-        <>
-          {/* Legacy V2.5 / Tour-Map Overlays (100% backward compatible) */}
-          <HookOverlay config={config} />
-          <StopPhotoCard config={config} />
-          <OutroOverlay config={config} />
-          <KeywordSubtitle config={config} />
-        </>
+        <KeywordSubtitle config={config} />
       )}
 
       {/* Smooth Cinematic Opening Curtain */}
@@ -112,7 +122,7 @@ export const TravelRouteComposition: React.FC<TravelRouteCompositionProps> = ({
         />
       ) : null}
 
-      {/* Voiceover (auto-detect) + Calm Ducking BGM (0.15-0.18) + Shot Transition SFX */}
+      {/* Voiceover + Natural Ocean Waves (0.10) + Calm BGM (0.14 with 2s End Fade-Out) */}
       <AudioLayer config={config} />
     </AbsoluteFill>
   );

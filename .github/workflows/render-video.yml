@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Che do chay (preview: 4 anh + mp3 ~1-2p | audio-only: chi mp3 ~30s | full-render: MP4 day du)"
+        description: "Che do chay (full-render: MP4 day du | preview: 4 anh + mp3 ~1-2p | audio-only: chi mp3 ~30s)"
         required: true
         type: choice
-        default: "preview"
+        default: "full-render"
         options:
+          - full-render
           - preview
           - audio-only
-          - full-render
       composition_id:
         description: "Composition ID"
         required: true

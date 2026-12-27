@@ -29,7 +29,8 @@ function parseArgs(argv) {
     config: "configs/ganh-da-dia.json",
     voice: "",
     rate: DEFAULT_RATE,
-    paddingSec: 0.75,
+    // Add 1.8s (~54 frames @ 30fps, within 45-60 frames) lingering breathing tail after voiceover ends
+    paddingSec: 1.8,
     propsOut: "out/render-props.json",
     captionOut: "out/caption.txt",
     force: false,
@@ -86,9 +87,10 @@ function extractNarrationSegments(narration, baseRate) {
   }
   if (!Array.isArray(narration)) return [];
 
+  // Natural emotional breathing pauses between cinematic narration segments
   const phaseDefaults = {
-    hook: { pauseAfterSec: 0.18 },
-    waypoint: { pauseAfterSec: 0.16 },
+    hook: { pauseAfterSec: 0.36 },
+    waypoint: { pauseAfterSec: 0.38 },
     outro: { pauseAfterSec: 0 },
   };
 
@@ -237,8 +239,7 @@ function synthesizeEnergeticVoiceover({ segments, voice, outPath }) {
         outPath: rawMp3,
       });
 
-      // FFmpeg silenceremove trims leading/trailing & overly long mid-sentence pauses
-      // so narration sounds natural, lively, and never robotic.
+      // Only trim excessively long silences (> 0.7s) to keep natural emotional breathing between phrases
       const filters = [
         "aresample=48000",
         "aformat=sample_fmts=fltp:channel_layouts=stereo",
@@ -247,7 +248,7 @@ function synthesizeEnergeticVoiceover({ segments, voice, outPath }) {
         filters.push(`atempo=${tempo.toFixed(3)}`);
       }
       filters.push(
-        "silenceremove=start_periods=1:start_duration=0.04:start_threshold=-42dB:stop_periods=-1:stop_duration=0.22:stop_threshold=-42dB"
+        "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-42dB:stop_periods=-1:stop_duration=0.7:stop_threshold=-42dB"
       );
 
       execFileSync(
@@ -445,6 +446,42 @@ function main() {
   const propsOutAbs = path.resolve(cwd, args.propsOut);
   fs.mkdirSync(path.dirname(propsOutAbs), { recursive: true });
   fs.writeFileSync(propsOutAbs, `${JSON.stringify(propsPayload, null, 2)}\n`, "utf8");
+
+  // Ensure natural ocean-waves ambient fallback exists if configured and missing
+  const ambientTrackRel = (
+    config.audio?.ambientTrack || "audio/ocean-waves.mp3"
+  ).replace(/^\.?\//, "");
+  const ambientTrackAbs = path.resolve(cwd, "public", ambientTrackRel);
+  if (!fs.existsSync(ambientTrackAbs) || fs.statSync(ambientTrackAbs).size === 0) {
+    try {
+      fs.mkdirSync(path.dirname(ambientTrackAbs), { recursive: true });
+      execFileSync(
+        "ffmpeg",
+        [
+          "-y",
+          "-v",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          "anoisesrc=color=pink:sample_rate=48000:duration=45",
+          "-af",
+          "lowpass=f=480,highpass=f=65,tremolo=f=0.14:d=0.62,aecho=0.8:0.7:140|260:0.35|0.22,volume=0.85,afade=t=in:st=0:d=1.5,afade=t=out:st=43.5:d=1.5",
+          "-ar",
+          "48000",
+          "-ac",
+          "2",
+          "-b:a",
+          "128k",
+          ambientTrackAbs,
+        ],
+        { stdio: "inherit" }
+      );
+      console.log(`[generate-tts] Synthesized ocean ambient fallback -> public/${ambientTrackRel}`);
+    } catch (err) {
+      console.warn(`[generate-tts] Optional ocean ambient fallback skipped: ${err.message}`);
+    }
+  }
 
   // Always ensure out/caption.txt is ready for TikTok/Reels/Telegram
   const captionOutAbs = path.resolve(cwd, args.captionOut);

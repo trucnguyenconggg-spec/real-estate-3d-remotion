@@ -1,6 +1,6 @@
 {
   "id": "ganh-da-dia",
-  "title": "Ngồi nghe sóng ở Gành Đá Đĩa — Vì sao đá lại xếp như chồng đĩa?",
+  "title": "Truyền thuyết kho bát đĩa hóa đá & bài học từ những vết nứt ở Gành Đá Đĩa",
   "subtitle": "Gành Đá Đĩa · Xã An Ninh Đông cũ, Phú Yên (nay thuộc Đắk Lắk)",
   "template": "reels-shots",
   "video": {
@@ -8,26 +8,25 @@
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "durationInSeconds": 34.49
+    "durationInSeconds": 40.82
   },
   "chrome": {
     "topLeftLabel": "BỎ PHỐ VỀ PHÚ YÊN",
-    "topRightLabel": "Bản đồ vệ tinh 3D",
-    "subBadge": "Gành Đá Đĩa · Phú Yên cũ"
+    "topRightLabel": "Bản đồ vệ tinh 3D"
   },
   "hook": {
     "visualType": "photo",
-    "durationSec": 2.5,
+    "durationSec": 3.2,
     "image": "images/ganh-da-dia-hook.jpg",
     "imageCredit": "Ảnh: Wikimedia Commons",
-    "eyebrow": "BỎ PHỐ VỀ PHÚ YÊN",
-    "title": "MỆT GIỮA PHỐ ỒN?",
-    "subtitle": "Ra ngồi nghe sóng vỗ ở Gành Đá Đĩa",
-    "note": "Mũi đá bazan 200 triệu năm tuổi sát bờ biển"
+    "eyebrow": "",
+    "title": "",
+    "subtitle": "",
+    "note": ""
   },
   "outro": {
-    "badge": "NHẮN NHỎ TỪ NGƯỜI QUÊ",
-    "question": "Nhớ đi sáng sớm hoặc xế chiều cho mát, mang giày bám tốt vì đá ướt dễ trơn nghen."
+    "badge": "",
+    "question": ""
   },
   "theme": {
     "primaryGold": "#FACC15",
@@ -47,22 +46,13 @@
       "encoding": "terrarium",
       "exaggeration": 1.5
     },
-    "overviewCenter": [
-      13.3541,
-      109.2938
-    ],
+    "overviewCenter": [13.3541, 109.2938],
     "overviewZoom": 14.2,
-    "outroCenter": [
-      13.3544,
-      109.2942
-    ],
+    "outroCenter": [13.3544, 109.2942],
     "outroZoom": 14.4
   },
   "routeWaypoints": [
-    [
-      13.3541,
-      109.2938
-    ]
+    [13.3541, 109.2938]
   ],
   "waypoints": [
     {
@@ -71,17 +61,14 @@
       "legBadge": "GÀNH ĐÁ ĐĨA",
       "name": "Gành Đá Đĩa",
       "shortName": "Gành Đá Đĩa",
-      "time": "50m × 200m",
-      "km": 0,
-      "caption": "Mũi đá bazan vươn thẳng ra biển",
-      "coordinates": [
-        13.3541,
-        109.2938
-      ],
+      "time": "",
+      "km": 0.0,
+      "caption": "Gành Đá Đĩa · Phú Yên cũ",
+      "coordinates": [13.3541, 109.2938],
       "routeWaypointIndex": 0,
       "image": "images/ganh-da-dia.jpg",
       "imageCredit": "Ảnh: Wikimedia (Đông Hồ)",
-      "color": "#38BDF8",
+      "color": "#FACC15",
       "camera": {
         "zoom": 15.8,
         "pitch": 64,
@@ -92,250 +79,291 @@
   ],
   "shots": [
     {
-      "id": "shot-1-hook",
-      "durationSec": 3.24,
+      "id": "shot-1-legend-photo",
+      "durationSec": 3.2,
       "type": "photo",
       "image": "images/ganh-da-dia-hook.jpg",
-      "imageCredit": "Ảnh: Wikimedia Commons",
       "kenBurns": "zoom-in",
-      "isHook": true,
-      "hookEyebrow": "BỎ PHỐ VỀ PHÚ YÊN",
-      "hookTitle": "MỆT GIỮA PHỐ ỒN?",
-      "hookSubtitle": "Ra ngồi nghe sóng vỗ ở Gành Đá Đĩa",
-      "caption": "NGỒI NGHE SÓNG VỖ",
-      "highlightWord": "SÓNG VỖ",
+      "caption": "Người xưa Phú Yên truyền tai nhau",
+      "highlightWord": "Phú Yên",
       "transition": "fade",
-      "sfx": "chime"
+      "sfx": "none"
     },
     {
-      "id": "shot-2-map-flyin",
-      "durationSec": 4.08,
+      "id": "shot-2-legend-map",
+      "durationSec": 3.21,
       "type": "map3d",
       "camera": {
-        "center": [
-          13.3541,
-          109.2938
-        ],
-        "zoomStart": 13.4,
-        "zoomEnd": 15.6,
-        "pitchStart": 54,
-        "pitchEnd": 64,
-        "bearingStart": -42,
-        "bearingEnd": -20,
+        "center": [13.3541, 109.2938],
+        "zoomStart": 13.3,
+        "zoomEnd": 15.2,
+        "pitchStart": 50,
+        "pitchEnd": 60,
+        "bearingStart": -44,
+        "bearingEnd": -24,
         "pinLabel": "Gành Đá Đĩa",
-        "pinSublabel": "Sáng sớm mát rượi",
-        "pinColor": "#38BDF8"
-      },
-      "caption": "QUÊN TIẾNG CÒI XE",
-      "highlightWord": "CÒI XE",
-      "transition": "zoom",
-      "sfx": "whoosh"
-    },
-    {
-      "id": "shot-3-photo-shore",
-      "durationSec": 3.53,
-      "type": "photo",
-      "image": "images/ganh-da-dia.jpg",
-      "imageCredit": "Ảnh: Wikimedia (Đông Hồ)",
-      "kenBurns": "pan-right",
-      "caption": "ĐÁ XẾP ĐỀU TĂM TẮP",
-      "highlightWord": "ĐỀU TĂM TẮP",
-      "transition": "slide-left",
-      "sfx": "pop"
-    },
-    {
-      "id": "shot-4-map-scale",
-      "durationSec": 4.07,
-      "type": "map3d",
-      "camera": {
-        "center": [
-          13.3541,
-          109.2938
-        ],
-        "zoomStart": 15.6,
-        "zoomEnd": 16.2,
-        "pitchStart": 64,
-        "pitchEnd": 66,
-        "bearingStart": -20,
-        "bearingEnd": 4,
-        "pinLabel": "Mũi đá bazan",
-        "pinSublabel": "50m × 200m",
         "pinColor": "#FACC15"
       },
-      "infoCard": {
-        "eyebrow": "ĐỊNH VỊ MŨI ĐÁ",
-        "title": "Gành Đá Đĩa",
-        "metric": "50m × 200m",
-        "detail": "Nhô thẳng ra biển tại xã An Ninh Đông cũ (nay thuộc tỉnh Đắk Lắk).",
-        "accentColor": "#38BDF8"
-      },
-      "caption": "VƯƠN THẲNG RA BIỂN",
-      "highlightWord": "RA BIỂN",
-      "transition": "fade",
-      "sfx": "whoosh"
-    },
-    {
-      "id": "shot-5-photo-basalt",
-      "durationSec": 3.38,
-      "type": "photo",
-      "image": "images/ganh-da-dia-basalt-closeup.jpg",
-      "imageCredit": "Ảnh: Wikimedia Commons",
-      "kenBurns": "zoom-in",
-      "infoCard": {
-        "eyebrow": "DẤU VẾT NÚI LỬA",
-        "title": "Dung nham gặp biển lạnh",
-        "metric": "200 triệu năm",
-        "detail": "Đông cứng và co rút đột ngột thành cột đá lục giác, ngũ giác tự nhiên.",
-        "accentColor": "#FB923C"
-      },
-      "caption": "DUNG NHAM GẶP BIỂN LẠNH",
-      "highlightWord": "BIỂN LẠNH",
-      "transition": "slide-up",
-      "sfx": "pop"
-    },
-    {
-      "id": "shot-6-map-orbit",
-      "durationSec": 3.53,
-      "type": "map3d",
-      "camera": {
-        "center": [
-          13.3541,
-          109.2938
-        ],
-        "zoomStart": 16.2,
-        "zoomEnd": 15.7,
-        "pitchStart": 66,
-        "pitchEnd": 58,
-        "bearingStart": 4,
-        "bearingEnd": 28,
-        "pinLabel": "Cột đá lăng trụ",
-        "pinSublabel": "Hàng chục nghìn khối",
-        "pinColor": "#FB923C"
-      },
-      "caption": "CỘT ĐÁ LĂNG TRỤ",
-      "highlightWord": "LĂNG TRỤ",
+      "caption": "rồi hóa đá ngay bên bờ biển",
+      "highlightWord": "hóa đá",
       "transition": "zoom",
       "sfx": "whoosh"
     },
     {
-      "id": "shot-7-photo-overview",
-      "durationSec": 3.88,
+      "id": "shot-3-legend-shore",
+      "durationSec": 3.15,
       "type": "photo",
-      "image": "images/ganh-da-dia-overview.jpg",
-      "imageCredit": "Ảnh: Wikimedia Commons",
-      "kenBurns": "zoom-out",
-      "caption": "XẾP NHƯ CHỒNG ĐĨA",
-      "highlightWord": "CHỒNG ĐĨA",
-      "transition": "slide-left",
-      "sfx": "pop"
+      "image": "images/ganh-da-dia.jpg",
+      "kenBurns": "pan-left",
+      "caption": "Truyền thuyết dân gian Gành Đá Đĩa",
+      "highlightWord": "Gành Đá Đĩa",
+      "transition": "fade",
+      "sfx": "none"
     },
     {
-      "id": "shot-8-map-pullback",
-      "durationSec": 3.97,
+      "id": "shot-4-reality-map",
+      "durationSec": 3.51,
       "type": "map3d",
       "camera": {
-        "center": [
-          13.3541,
-          109.2938
-        ],
-        "centerEnd": [
-          13.3546,
-          109.2944
-        ],
+        "center": [13.3541, 109.2938],
+        "zoomStart": 15.2,
+        "zoomEnd": 16.4,
+        "pitchStart": 60,
+        "pitchEnd": 66,
+        "bearingStart": -24,
+        "bearingEnd": -4,
+        "pinLabel": "Gành Đá Đĩa",
+        "pinColor": "#38BDF8"
+      },
+      "caption": "nhưng sự thật còn dữ dội hơn",
+      "highlightWord": "dữ dội hơn",
+      "transition": "zoom",
+      "sfx": "whoosh"
+    },
+    {
+      "id": "shot-5-basalt-photo",
+      "durationSec": 4.85,
+      "type": "photo",
+      "image": "images/ganh-da-dia-basalt-closeup.jpg",
+      "kenBurns": "zoom-in",
+      "caption": "200 triệu năm trước, dung nham phun trào",
+      "highlightWord": "200 triệu năm",
+      "transition": "fade",
+      "sfx": "none"
+    },
+    {
+      "id": "shot-6-shock-map",
+      "durationSec": 4.2,
+      "type": "map3d",
+      "camera": {
+        "center": [13.3541, 109.2938],
+        "zoomStart": 16.3,
+        "zoomEnd": 15.8,
+        "pitchStart": 66,
+        "pitchEnd": 60,
+        "bearingStart": -4,
+        "bearingEnd": 24,
+        "pinLabel": "Gành Đá Đĩa",
+        "pinColor": "#FB923C"
+      },
+      "caption": "Cú sốc nhiệt khiến khối đá vỡ vụn",
+      "highlightWord": "sốc nhiệt",
+      "transition": "zoom",
+      "sfx": "whoosh"
+    },
+    {
+      "id": "shot-7-wide-photo",
+      "durationSec": 5.68,
+      "type": "photo",
+      "image": "images/ganh-da-dia-overview.jpg",
+      "kenBurns": "pan-right",
+      "caption": "Giống tụi mình ngoài phố, áp lực vỡ vụn",
+      "highlightWord": "vỡ vụn",
+      "transition": "fade",
+      "sfx": "none"
+    },
+    {
+      "id": "shot-8-pullback-map",
+      "durationSec": 4.68,
+      "type": "map3d",
+      "camera": {
+        "center": [13.3541, 109.2938],
+        "centerEnd": [13.3546, 109.2944],
         "zoomStart": 15.5,
-        "zoomEnd": 14.1,
+        "zoomEnd": 13.9,
         "pitchStart": 58,
-        "pitchEnd": 50,
-        "bearingStart": 28,
+        "pitchEnd": 48,
+        "bearingStart": 24,
         "bearingEnd": 46,
         "pinLabel": "Gành Đá Đĩa",
-        "pinSublabel": "Bờ biển Phú Yên cũ",
-        "pinColor": "#34D399"
+        "pinColor": "#FACC15"
       },
-      "caption": "NGHE SÓNG NHẸ LÒNG",
-      "highlightWord": "NHẸ LÒNG",
+      "caption": "chính vết nứt xếp thành hình vững chãi",
+      "highlightWord": "vững chãi",
       "transition": "fade",
       "sfx": "whoosh"
     },
     {
-      "id": "shot-9-outro-tip",
-      "durationSec": 4.1,
+      "id": "shot-9-calm-sea-photo",
+      "durationSec": 8.34,
       "type": "photo",
-      "image": "images/ganh-da-dia-hook.jpg",
-      "imageCredit": "Ảnh: Wikimedia Commons",
-      "kenBurns": "pan-left",
-      "infoCard": {
-        "eyebrow": "NHẮN NHỎ TỪ NGƯỜI QUÊ",
-        "title": "Đi sáng sớm hoặc xế chiều",
-        "detail": "Trời mát dễ chịu, nhớ mang giày bám tốt vì đá bazan ướt dễ trơn nghen.",
-        "accentColor": "#FACC15"
-      },
-      "caption": "ĐI SỚM MANG GIÀY BÁM",
-      "highlightWord": "GIÀY BÁM",
+      "image": "images/ganh-da-dia.jpg",
+      "kenBurns": "zoom-out",
+      "caption": "để biển làm nguội bớt vết nứt",
+      "highlightWord": "nguội bớt",
       "transition": "fade",
-      "sfx": "chime"
+      "sfx": "none"
     }
   ],
   "narration": [
     {
-      "id": "beat-1-hook",
+      "id": "beat-1-legend",
       "phase": "hook",
-      "shotIndex": 0,
-      "text": "Đầu óc căng thẳng giữa phố ồn, chỉ muốn ra ngồi nghe sóng vỗ."
+      "startSec": 0,
+      "endSec": 5.99,
+      "text": "Người xưa ở Phú Yên hay truyền tai nhau: có một kho bát đĩa khổng lồ bị lửa thiêu, rồi hóa đá ngay bên bờ biển.",
+      "prosody": {
+        "pauseAfterSec": 0.42
+      }
     },
     {
-      "id": "beat-2-breeze",
+      "id": "beat-2-reality",
       "phase": "waypoint",
-      "shotIndex": 1,
-      "text": "Sáng sớm ra bờ biển Phú Yên cũ, gió mát rượi, quên luôn tiếng còi xe."
+      "startSec": 6.41,
+      "endSec": 12.65,
+      "text": "Đó là truyền thuyết dân gian về Gành Đá Đĩa. Còn sự thật ngoài đời, nơi này thậm chí còn dữ dội hơn nhiều.",
+      "prosody": {
+        "pauseAfterSec": 0.42
+      }
     },
     {
-      "id": "beat-3-curiosity",
+      "id": "beat-3-volcano",
       "phase": "waypoint",
-      "shotIndex": 2,
-      "text": "Ngồi xuống gành đá đen, nhiều người cứ thắc mắc đá đâu xếp đều quá vậy."
+      "startSec": 13.07,
+      "endSec": 23.16,
+      "text": "200 triệu năm trước, dòng dung nham nóng bỏng phun trào từ lòng đất, lao thẳng xuống nước biển lạnh. Cú sốc nhiệt khiến khối đá vỡ vụn, nứt toác ra thành hàng chục nghìn cột đen xếp chồng lên nhau.",
+      "prosody": {
+        "pauseAfterSec": 0.45
+      }
     },
     {
-      "id": "beat-4-scale",
+      "id": "beat-4-reflection",
       "phase": "waypoint",
-      "shotIndex": 3,
-      "text": "Đây là Gành Đá Đĩa, mũi đá rộng năm mươi mét, dài hai trăm mét vươn ra biển."
+      "startSec": 23.61,
+      "endSec": 32.03,
+      "text": "Nghe cũng giống tụi mình ngoài phố ha — có những lúc áp lực tới mức tưởng chừng vỡ vụn. Nhưng hóa ra, chính những vết nứt đó lại xếp thành một hình hài vững chãi nhất.",
+      "prosody": {
+        "pauseAfterSec": 0.45
+      }
     },
     {
-      "id": "beat-5-volcano",
-      "phase": "waypoint",
-      "shotIndex": 4,
-      "text": "Hai trăm triệu năm trước, dung nham núi lửa chảy xuống gặp nước biển lạnh."
-    },
-    {
-      "id": "beat-6-columns",
-      "phase": "waypoint",
-      "shotIndex": 5,
-      "text": "Đá co rút đột ngột, tự nứt thành hàng chục nghìn cột lăng trụ nhiều cạnh."
-    },
-    {
-      "id": "beat-7-name",
-      "phase": "waypoint",
-      "shotIndex": 6,
-      "text": "Nhìn từ trên cao, đá xếp chồng khít hệt như chồng đĩa nên dân gọi Đá Đĩa."
-    },
-    {
-      "id": "beat-8-calm",
-      "phase": "waypoint",
-      "shotIndex": 7,
-      "text": "Ngồi đây một buổi sáng, nghe sóng đập vô gành đá, tự nhiên thấy lòng nhẹ hẳn."
-    },
-    {
-      "id": "beat-9-tip",
+      "id": "beat-5-ending",
       "phase": "outro",
-      "shotIndex": 8,
-      "text": "Nhớ đi sớm cho mát, mang giày bám tốt kẻo đá ướt dễ trơn nghen."
+      "startSec": 32.48,
+      "endSec": 38.99,
+      "text": "Nếu lòng đang nóng quá, cứ về Phú Yên ngồi nghe sóng vỗ một sáng. Để biển làm nguội bớt mấy vết nứt trong mình.",
+      "prosody": {
+        "pauseAfterSec": 0
+      }
+    }
+  ],
+  "subtitles": [
+    {
+      "id": "sub-1",
+      "startSec": 0.0,
+      "endSec": 2.15,
+      "text": "Người xưa Phú Yên truyền tai nhau",
+      "highlightWord": "Phú Yên"
+    },
+    {
+      "id": "sub-2",
+      "startSec": 2.15,
+      "endSec": 4.3,
+      "text": "có kho bát đĩa bị lửa thiêu",
+      "highlightWord": "bát đĩa"
+    },
+    {
+      "id": "sub-3",
+      "startSec": 4.3,
+      "endSec": 6.15,
+      "text": "rồi hóa đá ngay bên bờ biển",
+      "highlightWord": "hóa đá"
+    },
+    {
+      "id": "sub-4",
+      "startSec": 6.41,
+      "endSec": 9.35,
+      "text": "Truyền thuyết dân gian Gành Đá Đĩa",
+      "highlightWord": "Gành Đá Đĩa"
+    },
+    {
+      "id": "sub-5",
+      "startSec": 9.35,
+      "endSec": 12.75,
+      "text": "nhưng sự thật còn dữ dội hơn",
+      "highlightWord": "dữ dội hơn"
+    },
+    {
+      "id": "sub-6",
+      "startSec": 13.07,
+      "endSec": 16.1,
+      "text": "200 triệu năm trước, dung nham phun trào",
+      "highlightWord": "200 triệu năm"
+    },
+    {
+      "id": "sub-7",
+      "startSec": 16.1,
+      "endSec": 18.55,
+      "text": "lao thẳng xuống nước biển lạnh",
+      "highlightWord": "biển lạnh"
+    },
+    {
+      "id": "sub-8",
+      "startSec": 18.55,
+      "endSec": 21.0,
+      "text": "Cú sốc nhiệt khiến khối đá vỡ vụn",
+      "highlightWord": "sốc nhiệt"
+    },
+    {
+      "id": "sub-9",
+      "startSec": 21.0,
+      "endSec": 23.35,
+      "text": "nứt thành chục nghìn cột đá đen",
+      "highlightWord": "chục nghìn cột"
+    },
+    {
+      "id": "sub-10",
+      "startSec": 23.61,
+      "endSec": 27.95,
+      "text": "Giống tụi mình ngoài phố, áp lực vỡ vụn",
+      "highlightWord": "vỡ vụn"
+    },
+    {
+      "id": "sub-11",
+      "startSec": 27.95,
+      "endSec": 32.15,
+      "text": "chính vết nứt xếp thành hình vững chãi",
+      "highlightWord": "vững chãi"
+    },
+    {
+      "id": "sub-12",
+      "startSec": 32.48,
+      "endSec": 35.85,
+      "text": "Lòng đang nóng, về Phú Yên nghe sóng",
+      "highlightWord": "nghe sóng"
+    },
+    {
+      "id": "sub-13",
+      "startSec": 35.85,
+      "endSec": 39.05,
+      "text": "để biển làm nguội bớt vết nứt",
+      "highlightWord": "nguội bớt"
     }
   ],
   "keywords": [],
   "captionPost": {
-    "hook": "Mệt giữa phố ồn, chỉ muốn ra Gành Đá Đĩa ngồi nghe sóng vỗ sáng sớm 🌊",
-    "description": "Gành Đá Đĩa (xã An Ninh Đông cũ, Phú Yên — nay thuộc Đắk Lắk) rộng chừng 50m, dài hơn 200m nhô thẳng ra biển. Hai trăm triệu năm trước dung nham núi lửa gặp nước biển lạnh co rút tạo thành hàng chục nghìn cột đá bazan xếp khít như chồng đĩa. Bữa nào rảnh ghé sáng sớm hoặc sau 4 giờ chiều cho mát, nhớ mang giày bám tốt kẻo đá ướt trơn nghen!",
+    "hook": "Truyền thuyết kho bát đĩa hóa đá ở Phú Yên — và bài học từ cú sốc nhiệt 200 triệu năm 🌊",
+    "description": "Người xưa kể về một kho bát đĩa bị lửa thiêu bên biển, còn địa chất kể về dòng dung nham gặp nước lạnh rồi nứt thành hàng chục nghìn cột đá bazan vững chãi.\n\n📌 Lưu ý nhỏ khi ghé Gành Đá Đĩa (xã An Ninh Đông cũ, Phú Yên — nay thuộc Đắk Lắk):\n• Nên đi sáng sớm (6h–8h) hoặc xế chiều (từ 15h30) cho mát nắng và dịu mắt.\n• Mang giày thể thao hoặc dép có độ bám tốt vì mặt đá bazan khi ướt khá trơn.\n• Giữ sạch bãi đá, mang rác về giúp bà con địa phương nghen.",
     "hashtags": [
       "#BoPhoVePhuYen",
       "#GanhDaDia",
@@ -351,10 +379,12 @@
     "rate": "+12%",
     "voiceover": "audio/ganh-da-dia-vo.mp3",
     "bgm": "sfx/ambient-ocean.wav",
-    "voiceVolume": 1,
-    "bgmVolumeWhenVoice": 0.16,
+    "ambientTrack": "audio/ocean-waves.mp3",
+    "ambientTrackVolume": 0.1,
+    "voiceVolume": 1.0,
+    "bgmVolumeWhenVoice": 0.14,
     "masterVolume": 0.92,
-    "ambientVolume": 0.2,
+    "ambientVolume": 0.18,
     "sfx": {
       "whooshDeep": "sfx/whoosh-deep.wav",
       "popSoft": "sfx/pop-soft.wav",

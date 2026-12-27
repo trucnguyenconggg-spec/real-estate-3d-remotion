@@ -1,57 +1,11 @@
 import React from "react";
-import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import type { KeywordVariant, TravelRouteConfig } from "../types/config";
-import { clamp, SAFE_ZONES } from "../utils/timeline";
+import { Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import type { TravelRouteConfig } from "../types/config";
+import { clamp } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
 
 interface KeywordSubtitleProps {
   config: TravelRouteConfig;
-}
-
-function getVariantStyle(variant: KeywordVariant): React.CSSProperties {
-  switch (variant) {
-    case "amber":
-      return {
-        color: "#FCD34D",
-        background:
-          "linear-gradient(135deg, rgba(28, 18, 4, 0.92) 0%, rgba(16, 12, 6, 0.94) 100%)",
-        border: "2px solid rgba(245, 158, 11, 0.85)",
-        boxShadow:
-          "0 14px 36px rgba(0, 0, 0, 0.65), 0 0 28px rgba(245, 158, 11, 0.42)",
-        textShadow: "0 3px 12px rgba(0, 0, 0, 0.85)",
-      };
-    case "cyan":
-      return {
-        color: "#7DD3FC",
-        background:
-          "linear-gradient(135deg, rgba(7, 25, 44, 0.92) 0%, rgba(6, 15, 28, 0.95) 100%)",
-        border: "2px solid rgba(56, 189, 248, 0.85)",
-        boxShadow:
-          "0 14px 36px rgba(0, 0, 0, 0.65), 0 0 28px rgba(56, 189, 248, 0.42)",
-        textShadow: "0 3px 12px rgba(0, 0, 0, 0.85)",
-      };
-    case "red-pulse":
-      return {
-        color: "#FFFFFF",
-        background:
-          "linear-gradient(135deg, rgba(153, 27, 27, 0.94) 0%, rgba(88, 14, 18, 0.96) 100%)",
-        border: "2.5px solid #FCA5A5",
-        boxShadow:
-          "0 14px 36px rgba(0, 0, 0, 0.68), 0 0 34px rgba(239, 68, 68, 0.6)",
-        textShadow: "0 3px 10px rgba(0, 0, 0, 0.8)",
-      };
-    case "white-outline":
-    default:
-      return {
-        color: "#FFFFFF",
-        background: "rgba(7, 13, 26, 0.88)",
-        border: "2.5px solid rgba(255, 255, 255, 0.88)",
-        boxShadow:
-          "0 14px 36px rgba(0, 0, 0, 0.7), 0 0 22px rgba(255, 255, 255, 0.2)",
-        WebkitTextStroke: "1.2px rgba(6, 12, 24, 0.95)",
-        textShadow: "0 4px 14px rgba(0, 0, 0, 0.95)",
-      };
-  }
 }
 
 /**
@@ -94,31 +48,18 @@ export const KeywordSubtitle: React.FC<KeywordSubtitleProps> = ({ config }) => {
 
   const startF = Math.round(scaleSec(active.startSec) * fps);
   const endF = Math.round(scaleSec(active.endSec) * fps);
-  const localF = frame - startF;
+  const localF = Math.max(0, frame - startF);
 
-  const enterSpring = spring({
-    frame: localF,
-    fps,
-    config:
-      active.animation === "pop"
-        ? { damping: 11, stiffness: 210, mass: 0.7 }
-        : { damping: 15, stiffness: 165, mass: 0.8 },
+  const enterProgress = interpolate(localF, [0, 9], [0, 1], {
+    ...clamp,
+    easing: Easing.out(Easing.cubic),
   });
-
   const fadeOut = interpolate(frame, [endF - 8, endF], [1, 0], {
     ...clamp,
-    easing: Easing.out(Easing.quad),
+    easing: Easing.inOut(Easing.quad),
   });
-
-  const fadeIn = interpolate(localF, [0, 6], [0, 1], clamp);
-  const opacity = fadeIn * fadeOut;
-
-  const transform =
-    active.animation === "pop"
-      ? `scale(${interpolate(enterSpring, [0, 1], [0.68, 1]).toFixed(3)}) translateY(${interpolate(enterSpring, [0, 1], [18, 0]).toFixed(1)}px)`
-      : `translateX(${interpolate(enterSpring, [0, 1], [-64, 0]).toFixed(1)}px)`;
-
-  const variantStyle = getVariantStyle(active.variant);
+  const opacity = enterProgress * fadeOut;
+  const translateY = interpolate(enterProgress, [0, 1], [8, 0], clamp);
 
   const renderText = () => {
     const hw = active.highlightWord?.trim();
@@ -142,36 +83,34 @@ export const KeywordSubtitle: React.FC<KeywordSubtitleProps> = ({ config }) => {
     <div
       style={{
         position: "absolute",
-        left: SAFE_ZONES.cardLeft,
-        bottom: SAFE_ZONES.subtitleBottom, // Strictly bottom: 400px (Zone 4)
-        maxWidth: SAFE_ZONES.cardMaxWidth, // Respects >= 140px right safe margin
+        left: 72,
+        right: 120,
+        bottom: 360,
+        display: "flex",
+        justifyContent: "center",
         pointerEvents: "none",
-        zIndex: 42,
+        zIndex: 48,
         opacity,
-        transform,
-        transformOrigin: "0% 50%",
+        transform: `translate3d(0, ${translateY.toFixed(2)}px, 0)`,
       }}
     >
-      <div
+      <p
         style={{
-          display: "inline-flex",
-          alignItems: "center",
-          padding: "14px 28px",
-          borderRadius: 18,
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
+          margin: 0,
+          maxWidth: 860,
+          textAlign: "center",
           fontFamily: FONTS.display,
-          fontSize: 38,
-          fontWeight: 900,
-          letterSpacing: "0.04em",
-          lineHeight: 1.12,
-          textTransform: "uppercase",
-          whiteSpace: "nowrap",
-          ...variantStyle,
+          fontSize: 44,
+          fontWeight: 800,
+          letterSpacing: "0.01em",
+          lineHeight: 1.28,
+          color: "#FFFFFF",
+          textShadow:
+            "0 4px 20px rgba(0, 0, 0, 0.94), 0 2px 6px rgba(0, 0, 0, 0.96)",
         }}
       >
         {renderText()}
-      </div>
+      </p>
     </div>
   );
 };

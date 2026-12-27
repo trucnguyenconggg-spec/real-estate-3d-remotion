@@ -1,20 +1,26 @@
 import React, { useMemo } from "react";
-import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import type { Caption } from "@remotion/captions";
+import { Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { TravelRouteConfig } from "../types/config";
 import {
   buildReelsCaptionsFromShots,
   buildShotSchedule,
 } from "../utils/shotTimeline";
-import { clamp, SAFE_ZONES } from "../utils/timeline";
+import { clamp } from "../utils/timeline";
 import { FONTS } from "../utils/fonts";
 
 interface ReelsCaptionProps {
   config: TravelRouteConfig;
 }
 
+type StyledCaption = Caption & {
+  id: string;
+  highlightWord?: string;
+};
+
 /**
- * Splits a short caption (3-5 words) so any matching `highlightWord` phrase
- * glows in warm yellow (#FACC15) while the rest remains crisp white with soft outline.
+ * Renders minimalist film subtitle text in crisp white with warm golden highlight (#FACC15)
+ * on the key word/phrase.
  */
 function renderHighlightedCaption(
   text: string,
@@ -43,7 +49,7 @@ function renderHighlightedCaption(
         style={{
           color: "#FACC15",
           textShadow:
-            "0 4px 20px rgba(0, 0, 0, 0.95), 0 0 26px rgba(250, 204, 21, 0.45)",
+            "0 3px 18px rgba(0, 0, 0, 0.92), 0 0 24px rgba(250, 204, 21, 0.35)",
         }}
       >
         {match}
@@ -54,24 +60,49 @@ function renderHighlightedCaption(
 }
 
 /**
- * Dynamic Reels/TikTok Captions powered by @remotion/captions `Caption` timing:
- * - Short 3-5 words per beat, Be Vietnam Pro weight 900.
- * - Smooth spring pop-in animation + crisp white outline/shadow + #FACC15 warm yellow highlight.
- * - Strictly positioned in TikTok/Reels safe zone (bottom: 390px, right >= 156px).
+ * Minimalist Short-Film Subtitles (@remotion/captions):
+ * - Positioned cleanly in the lower 1/3 safe zone (above Reels/TikTok bottom bar, clear of right buttons).
+ * - Smooth cinematic animation: gentle fade-in + subtle 8px upward slide (NO bouncy spring).
+ * - 4-6 words per beat, Be Vietnam Pro weight 800, crisp white + soft film shadow + #FACC15 highlight.
  */
 export const ReelsCaption: React.FC<ReelsCaptionProps> = ({ config }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
   const schedule = useMemo(() => buildShotSchedule(config), [config]);
-  const captions = useMemo(
-    () => buildReelsCaptionsFromShots(schedule),
-    [schedule]
-  );
+
+  const captions = useMemo<StyledCaption[]>(() => {
+    const customSubs = config.subtitles;
+    if (Array.isArray(customSubs) && customSubs.length > 0) {
+      const baseDur =
+        config.video.baseDurationInSeconds ?? config.video.durationInSeconds;
+      const actualDur = config.video.durationInSeconds;
+      // Scale subtitle timestamps only if authored duration differs significantly and no tail-only padding was added
+      const scale =
+        baseDur > 0 && Math.abs(actualDur - baseDur) > 2.6
+          ? actualDur / baseDur
+          : 1;
+
+      return customSubs.map((cue) => {
+        const startMs = Math.round(cue.startSec * scale * 1000);
+        const endMs = Math.round(cue.endSec * scale * 1000);
+        return {
+          id: cue.id,
+          text: cue.text.trim(),
+          startMs,
+          endMs,
+          timestampMs: Math.round((startMs + endMs) / 2),
+          confidence: 1,
+          highlightWord: cue.highlightWord,
+        };
+      });
+    }
+
+    return buildReelsCaptionsFromShots(schedule);
+  }, [config.subtitles, config.video.baseDurationInSeconds, config.video.durationInSeconds, schedule]);
 
   const currentMs = (frame / fps) * 1000;
-  // Pick the latest caption whose window includes currentMs (handles transition overlap cleanly)
-  let active = null as (typeof captions)[number] | null;
+  let active: StyledCaption | null = null;
   for (const cap of captions) {
     if (currentMs >= cap.startMs && currentMs < cap.endMs) {
       active = cap;
@@ -84,66 +115,53 @@ export const ReelsCaption: React.FC<ReelsCaptionProps> = ({ config }) => {
   const endFrame = Math.round((active.endMs / 1000) * fps);
   const localF = Math.max(0, frame - startFrame);
 
-  const popSpring = spring({
-    frame: localF,
-    fps,
-    config: { damping: 12, stiffness: 230, mass: 0.62 },
+  // Smooth cinematic entrance: gentle fade-in + 8px upward glide (zero bounce)
+  const enterProgress = interpolate(localF, [0, 9], [0, 1], {
+    ...clamp,
+    easing: Easing.out(Easing.cubic),
   });
-
-  const scale = interpolate(popSpring, [0, 1], [0.76, 1]);
-  const translateY = interpolate(popSpring, [0, 1], [20, 0]);
-  const fadeIn = interpolate(localF, [0, 4], [0, 1], clamp);
+  const translateY = interpolate(enterProgress, [0, 1], [8, 0], clamp);
   const fadeOut = interpolate(
     frame,
-    [Math.max(startFrame + 6, endFrame - 5), endFrame],
+    [Math.max(startFrame + 8, endFrame - 7), endFrame],
     [1, 0],
-    { ...clamp, easing: Easing.out(Easing.quad) }
+    { ...clamp, easing: Easing.inOut(Easing.quad) }
   );
+
+  const opacity = enterProgress * fadeOut;
 
   return (
     <div
       style={{
         position: "absolute",
-        left: SAFE_ZONES.cardLeft,
-        right: 164, // Safe margin for TikTok/Reels right action rail
-        bottom: 390, // Safe margin above bottom description/music bar
+        left: 96,
+        right: 96, // Symmetric safe margins clear of Reels/TikTok edge buttons
+        bottom: 360, // Clean lower 1/3 safe zone above description/audio bar
+        display: "flex",
+        justifyContent: "center",
         pointerEvents: "none",
         zIndex: 48,
-        opacity: fadeIn * fadeOut,
-        transform: `translateY(${translateY.toFixed(1)}px) scale(${scale.toFixed(3)})`,
-        transformOrigin: "0% 50%",
+        opacity,
+        transform: `translate3d(0, ${translateY.toFixed(2)}px, 0)`,
       }}
     >
-      <div
+      <p
         style={{
-          display: "inline-block",
-          padding: "12px 24px",
-          borderRadius: 18,
-          background: "rgba(6, 12, 24, 0.56)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          border: "1.5px solid rgba(255, 255, 255, 0.16)",
-          boxShadow: "0 14px 36px rgba(0, 0, 0, 0.55)",
+          margin: 0,
+          maxWidth: 860,
+          textAlign: "center",
+          fontFamily: FONTS.display,
+          fontSize: 48,
+          fontWeight: 800,
+          letterSpacing: "0.01em",
+          lineHeight: 1.28,
+          color: "#FFFFFF",
+          textShadow:
+            "0 4px 20px rgba(0, 0, 0, 0.94), 0 2px 6px rgba(0, 0, 0, 0.96), 0 0 36px rgba(0, 0, 0, 0.65)",
         }}
       >
-        <span
-          style={{
-            fontFamily: FONTS.display,
-            fontSize: 46,
-            fontWeight: 900,
-            letterSpacing: "0.02em",
-            lineHeight: 1.18,
-            color: "#FFFFFF",
-            textTransform: "uppercase",
-            WebkitTextStroke: "1.4px rgba(4, 9, 20, 0.85)",
-            paintOrder: "stroke fill",
-            textShadow:
-              "0 4px 18px rgba(0, 0, 0, 0.92), 0 1px 4px rgba(0, 0, 0, 0.95)",
-          }}
-        >
-          {renderHighlightedCaption(active.text, active.highlightWord)}
-        </span>
-      </div>
+        {renderHighlightedCaption(active.text, active.highlightWord)}
+      </p>
     </div>
   );
 };

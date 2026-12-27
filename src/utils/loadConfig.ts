@@ -58,7 +58,7 @@ function normalizeAudio(
   const bgmVolumeWhenVoice =
     rawAudio?.bgmVolumeWhenVoice ??
     rawAudio?.ambientVolumeWithVoiceover ??
-    fallback.ambientVolumeWithVoiceover;
+    0.14;
 
   return {
     enabled: rawAudio?.enabled ?? fallback.enabled,
@@ -72,6 +72,8 @@ function normalizeAudio(
     bgm,
     voiceVolume: rawAudio?.voiceVolume ?? 1.0,
     bgmVolumeWhenVoice,
+    ambientTrack: rawAudio?.ambientTrack ?? "audio/ocean-waves.mp3",
+    ambientTrackVolume: rawAudio?.ambientTrackVolume ?? 0.1,
     sfx,
   };
 }
@@ -169,6 +171,7 @@ export function normalizeConfig(
     stops,
     waypoints: raw.waypoints ?? stops,
     shots: raw.shots,
+    subtitles: raw.subtitles,
     narration: raw.narration,
     keywords: raw.keywords ?? [],
     captionPost: raw.captionPost,

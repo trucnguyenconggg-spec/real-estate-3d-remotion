@@ -92,6 +92,14 @@ export interface CaptionPostConfig {
   hashtags: string[];
 }
 
+export interface SubtitleCue {
+  id: string;
+  startSec: number;
+  endSec: number;
+  text: string;
+  highlightWord?: string;
+}
+
 export interface MysteryPinConfig {
   coordinates: LatLngTuple;
   anchorFrom: LatLngTuple;
@@ -139,6 +147,9 @@ export interface AudioConfig {
   bgm?: string;
   voiceVolume?: number;
   bgmVolumeWhenVoice?: number;
+  /** Optional natural environment bed (e.g. "audio/ocean-waves.mp3") at ~0.10 volume */
+  ambientTrack?: string;
+  ambientTrackVolume?: number;
   sfx: {
     whooshDeep: string;
     popSoft: string;
@@ -199,6 +210,7 @@ export interface TravelRouteConfig {
   stops: RouteStopConfig[];
   waypoints?: RouteStopConfig[];
   shots?: ShotConfig[];
+  subtitles?: SubtitleCue[];
   narration?: NarrationSegment[];
   keywords: KeywordSubtitleItem[];
   captionPost?: CaptionPostConfig;

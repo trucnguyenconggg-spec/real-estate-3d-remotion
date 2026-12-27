@@ -3,11 +3,12 @@ import {
   Audio,
   continueRender,
   delayRender,
+  interpolate,
   Sequence,
   staticFile,
 } from "remotion";
 import type { TravelRouteConfig } from "../types/config";
-import { buildTimeline } from "../utils/timeline";
+import { buildTimeline, clamp } from "../utils/timeline";
 import { buildShotSchedule } from "../utils/shotTimeline";
 
 interface AudioLayerProps {
@@ -15,78 +16,109 @@ interface AudioLayerProps {
 }
 
 /**
- * Safely checks whether public/<voiceover> exists (supports both audio.voiceover and legacy audio.voiceoverPath).
- * - If present: plays voiceover at audio.voiceVolume (default 1.0) and ducks gentle BGM to 0.15-0.18 (default 0.16).
- * - If absent: runs BGM + refined transition SFX normally with zero errors.
- * - Supports both fast-paced Reels 8-10 shot transitions and legacy multi-stop timelines.
+ * Safely checks whether a static audio file in `public/` exists and is non-empty.
  */
-export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
-  const [hasVoiceover, setHasVoiceover] = useState(false);
-  const isShotMode = Boolean(config.shots && config.shots.length > 0);
-  const timeline = useMemo(() => buildTimeline(config), [config]);
-  const shotSchedule = useMemo(() => buildShotSchedule(config), [config]);
-
-  const voiceoverFile = config.audio.voiceover || config.audio.voiceoverPath;
-  const bgmFile = config.audio.bgm || config.audio.sfx.ambientOcean;
+function useOptionalStaticAudio(
+  enabled: boolean,
+  relPath?: string,
+  label = "Checking optional audio file"
+): boolean {
+  const [exists, setExists] = useState(false);
 
   useEffect(() => {
-    setHasVoiceover(false);
-    if (!config.audio.enabled || !voiceoverFile) {
+    setExists(false);
+    if (!enabled || !relPath) {
       return;
     }
 
-    const handle = delayRender("Checking optional voiceover audio file", {
-      timeoutInMilliseconds: 6000,
-    });
+    const handle = delayRender(label, { timeoutInMilliseconds: 6000 });
     let cancelled = false;
 
-    const finish = (exists: boolean) => {
+    const finish = (ok: boolean) => {
       if (!cancelled) {
-        setHasVoiceover(exists);
+        setExists(ok);
       }
       continueRender(handle);
     };
 
-    const url = staticFile(voiceoverFile);
-    fetch(url, { method: "HEAD" })
+    fetch(staticFile(relPath), { method: "HEAD" })
       .then((res) => {
         const contentType = (res.headers.get("content-type") || "").toLowerCase();
         const contentLen = res.headers.get("content-length");
         const isNonEmpty = contentLen === null || Number(contentLen) > 0;
-        const isAudio =
-          res.ok && !contentType.includes("text/html") && isNonEmpty;
-        finish(isAudio);
+        finish(res.ok && !contentType.includes("text/html") && isNonEmpty);
       })
       .catch(() => finish(false));
 
     return () => {
       cancelled = true;
     };
-  }, [config.audio.enabled, voiceoverFile]);
+  }, [enabled, relPath, label]);
+
+  return exists;
+}
+
+/**
+ * Cinematic v1.0 Audio Mixer:
+ * - Voiceover (`public/audio/<id>-vo.mp3`): volume 1.0 (safe HEAD check).
+ * - Natural Environment Ambient (`public/audio/ocean-waves.mp3`): volume 0.10 throughout,
+ *   skipped safely if absent, smooth 2s fade-out at end.
+ * - Background Music (`bgm`): volume 0.14 with voiceover, smooth 2s fade-out at end.
+ * - Subtle transition SFX scaled gently so atmosphere and breathing room shine.
+ */
+export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
+  const isShotMode = Boolean(config.shots && config.shots.length > 0);
+  const timeline = useMemo(() => buildTimeline(config), [config]);
+  const shotSchedule = useMemo(() => buildShotSchedule(config), [config]);
+
+  const voiceoverFile = config.audio.voiceover || config.audio.voiceoverPath;
+  const ambientTrackFile = config.audio.ambientTrack || "audio/ocean-waves.mp3";
+  const bgmFile = config.audio.bgm || config.audio.sfx.ambientOcean;
+
+  const hasVoiceover = useOptionalStaticAudio(
+    config.audio.enabled,
+    voiceoverFile,
+    "Checking optional voiceover audio file"
+  );
+  const hasAmbientTrack = useOptionalStaticAudio(
+    config.audio.enabled,
+    ambientTrackFile,
+    "Checking optional ocean ambient track"
+  );
 
   if (!config.audio.enabled) return null;
 
   const master = config.audio.masterVolume;
   const { sfx } = config.audio;
+  const fps = config.video.fps || 30;
   const totalFrames = isShotMode ? shotSchedule.totalFrames : timeline.totalFrames;
+  const fadeOutFrames = Math.max(12, Math.round(2.0 * fps));
+  const fadeOutStart = Math.max(0, totalFrames - fadeOutFrames);
 
   const voiceVolume = config.audio.voiceVolume ?? 1.0;
-  const duckedBgmVolume = Math.max(
-    0.15,
-    Math.min(
-      0.18,
-      config.audio.bgmVolumeWhenVoice ??
-        config.audio.ambientVolumeWithVoiceover ??
-        0.16
-    )
-  );
+  // Background music sits gently at 0.14 (auto-fades out smoothly over final 2 seconds)
+  const bgmBaseVolume = hasVoiceover
+    ? (config.audio.bgmVolumeWhenVoice ?? 0.14)
+    : Math.min(0.18, config.audio.ambientVolume * master);
+  const bgmVolumeCurve = (f: number) =>
+    interpolate(
+      f,
+      [0, 12, fadeOutStart, totalFrames],
+      [0, bgmBaseVolume, bgmBaseVolume, 0],
+      clamp
+    );
 
-  // Keep calm ambient bed smoothly at 0.15-0.18 when voiceover is active
-  const ambientVolume = hasVoiceover
-    ? duckedBgmVolume
-    : Math.min(0.22, config.audio.ambientVolume * master);
+  // Natural ocean waves ambient bed at 0.10 throughout with smooth 2s ending fade-out
+  const oceanBaseVolume = config.audio.ambientTrackVolume ?? 0.1;
+  const oceanVolumeCurve = (f: number) =>
+    interpolate(
+      f,
+      [0, 15, fadeOutStart, totalFrames],
+      [0, oceanBaseVolume, oceanBaseVolume, 0],
+      clamp
+    );
 
-  const sfxScale = hasVoiceover ? 0.48 : 0.85;
+  const sfxScale = hasVoiceover ? 0.34 : 0.65;
 
   if (isShotMode) {
     const shotEvents = shotSchedule.shots
@@ -94,10 +126,10 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
         const kind =
           item.shot.sfx ??
           (idx === 0
-            ? "chime"
+            ? "none"
             : item.shot.type === "map3d"
               ? "whoosh"
-              : "pop");
+              : "none");
         if (kind === "none") return null;
         return {
           key: `shot-sfx-${idx}-${kind}`,
@@ -107,7 +139,7 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
       })
       .filter(
         (ev): ev is { key: string; from: number; kind: "whoosh" | "pop" | "chime" } =>
-          Boolean(ev) && ev!.from < totalFrames - 6
+          Boolean(ev) && ev!.from < totalFrames - 10
       );
 
     return (
@@ -118,12 +150,25 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
           </Sequence>
         ) : null}
 
-        {bgmFile ? (
+        {/* Natural Ocean Waves Environment Track (0.10, smooth 2s end fade-out) */}
+        {hasAmbientTrack && ambientTrackFile ? (
           <Sequence from={0} durationInFrames={totalFrames}>
-            <Audio src={staticFile(bgmFile)} volume={ambientVolume} loop />
+            <Audio
+              src={staticFile(ambientTrackFile)}
+              volume={oceanVolumeCurve}
+              loop
+            />
           </Sequence>
         ) : null}
 
+        {/* Calm Background Music (0.14, smooth 2s end fade-out) */}
+        {bgmFile ? (
+          <Sequence from={0} durationInFrames={totalFrames}>
+            <Audio src={staticFile(bgmFile)} volume={bgmVolumeCurve} loop />
+          </Sequence>
+        ) : null}
+
+        {/* Restrained Cinema Transition SFX */}
         {shotEvents.map((ev) => {
           const src =
             ev.kind === "whoosh"
@@ -135,10 +180,10 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
             ev.kind === "pop" ? 14 : ev.kind === "whoosh" ? 36 : 48;
           const vol =
             ev.kind === "pop"
-              ? 0.42 * master * sfxScale
+              ? 0.3 * master * sfxScale
               : ev.kind === "whoosh"
-                ? 0.36 * master * sfxScale
-                : 0.28 * master * sfxScale;
+                ? 0.32 * master * sfxScale
+                : 0.24 * master * sfxScale;
 
           return (
             <Sequence
@@ -154,27 +199,6 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
     );
   }
 
-  const isSingleSpot = config.template === "single-spot";
-
-  const whooshFrames = [
-    ...(config.hook.visualType === "photo" ? [] : [4]),
-    ...(isSingleSpot
-      ? timeline.stops.slice(0, 1).map((s) => s.legStart + 2)
-      : timeline.stops.map((s) => s.legStart + 2)),
-    timeline.outro.start + 2,
-  ].filter((f) => f >= 0 && f < timeline.totalFrames - 8);
-
-  const popFrames = [
-    ...timeline.stops.map((s) => s.cardInFrame),
-    ...(config.outro.mysteryPin ? [timeline.outro.mysteryPinFrame] : []),
-  ].filter((f) => f >= 0 && f < timeline.totalFrames - 4);
-
-  const closingChimeFrom = timeline.outro.ctaInFrame + 2;
-  const closingChimeDur = Math.max(
-    1,
-    Math.min(84, timeline.totalFrames - closingChimeFrom)
-  );
-
   return (
     <>
       {hasVoiceover && voiceoverFile ? (
@@ -183,56 +207,19 @@ export const AudioLayer: React.FC<AudioLayerProps> = ({ config }) => {
         </Sequence>
       ) : null}
 
+      {hasAmbientTrack && ambientTrackFile ? (
+        <Sequence from={0} durationInFrames={timeline.totalFrames}>
+          <Audio
+            src={staticFile(ambientTrackFile)}
+            volume={oceanVolumeCurve}
+            loop
+          />
+        </Sequence>
+      ) : null}
+
       {bgmFile ? (
         <Sequence from={0} durationInFrames={timeline.totalFrames}>
-          <Audio src={staticFile(bgmFile)} volume={ambientVolume} loop />
-        </Sequence>
-      ) : null}
-
-      {timeline.totalFrames > 20 ? (
-        <Sequence
-          from={12}
-          durationInFrames={Math.min(76, timeline.totalFrames - 12)}
-        >
-          <Audio
-            src={staticFile(sfx.chimeWarm)}
-            volume={0.28 * master * sfxScale}
-          />
-        </Sequence>
-      ) : null}
-
-      {whooshFrames.map((fromFrame, idx) => (
-        <Sequence
-          key={`whoosh-${idx}`}
-          from={fromFrame}
-          durationInFrames={Math.min(68, timeline.totalFrames - fromFrame)}
-        >
-          <Audio
-            src={staticFile(sfx.whooshDeep)}
-            volume={0.56 * master * sfxScale}
-          />
-        </Sequence>
-      ))}
-
-      {popFrames.map((fromFrame, idx) => (
-        <Sequence
-          key={`pop-${idx}`}
-          from={fromFrame}
-          durationInFrames={Math.min(14, timeline.totalFrames - fromFrame)}
-        >
-          <Audio
-            src={staticFile(sfx.popSoft)}
-            volume={0.62 * master * sfxScale}
-          />
-        </Sequence>
-      ))}
-
-      {closingChimeFrom < timeline.totalFrames - 4 ? (
-        <Sequence from={closingChimeFrom} durationInFrames={closingChimeDur}>
-          <Audio
-            src={staticFile(sfx.chimeWarm)}
-            volume={0.58 * master * sfxScale}
-          />
+          <Audio src={staticFile(bgmFile)} volume={bgmVolumeCurve} loop />
         </Sequence>
       ) : null}
     </>

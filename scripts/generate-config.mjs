@@ -420,6 +420,19 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
     routeWaypoints: [primaryCenter],
     waypoints: template.waypoints || [],
     shots,
+    ...(Array.isArray(raw.subtitles) && raw.subtitles.length > 0
+      ? {
+          subtitles: raw.subtitles.map((c, idx) => ({
+            id: typeof c.id === "string" && c.id ? c.id : `sub-${idx + 1}`,
+            startSec: Number(c.startSec) || idx * 2.2,
+            endSec: Number(c.endSec) || idx * 2.2 + 2.1,
+            text: String(c.text || "").trim(),
+            ...(typeof c.highlightWord === "string" && c.highlightWord.trim()
+              ? { highlightWord: c.highlightWord.trim() }
+              : {}),
+          })),
+        }
+      : {}),
     narration,
     keywords: [],
     captionPost,
@@ -429,10 +442,12 @@ function normalizeGeneratedConfig(raw, template, availableImages, outRel) {
       rate: "+12%",
       voiceover: `audio/${configId}-vo.mp3`,
       bgm: "sfx/ambient-ocean.wav",
+      ambientTrack: "audio/ocean-waves.mp3",
+      ambientTrackVolume: 0.1,
       voiceVolume: 1.0,
-      bgmVolumeWhenVoice: 0.16,
+      bgmVolumeWhenVoice: 0.14,
       masterVolume: 0.92,
-      ambientVolume: 0.2,
+      ambientVolume: 0.18,
       sfx: {
         whooshDeep: "sfx/whoosh-deep.wav",
         popSoft: "sfx/pop-soft.wav",
@@ -482,20 +497,19 @@ async function main() {
     .map((doc) => `=== ${doc.filename} ===\n${doc.content}`)
     .join("\n\n");
 
-  const systemInstruction = `Bạn là đạo diễn sáng tạo & biên kịch video ngắn TikTok/Reels (9:16, 25–30 giây) cho kênh "Bỏ Phố Về Phú Yên".
+  const systemInstruction = `Bạn là đạo diễn phim ngắn & biên kịch Reels/TikTok điện ảnh (9:16, 25–30 giây) cho kênh "Bỏ Phố Về Phú Yên".
 Trả về DUY NHẤT một JSON hợp lệ đúng schema mẫu, không kèm markdown hay giải thích ngoài JSON.
 
-NGUYÊN TẮC NỘI DUNG CỐT LÕI (BẮT BUỘC):
-- Tỷ lệ 70% CẢM XÚC & GIÁ TRỊ TINH THẦN (nhịp sống chậm, cảm giác nhẹ lòng, gió biển, tiếng sóng, ký ức quê hương) — 30% THÔNG TIN ĐỊA LÝ & SỐ LIỆU THỰC TẾ.
-- Tuyệt đối KHÔNG viết kiểu đọc Wikipedia khô khan hay quảng cáo du lịch công nghiệp.
-- Chia video thành 8–10 shot ngắn (mỗi shot 2.0–3.2 giây, tổng 25–30 giây) xen kẽ liên tục giữa "photo" (ảnh thật full màn hình Ken Burns) và "map3d" (bản đồ vệ tinh 3D flyTo/orbit nhanh, KHÔNG bao giờ giữ 1 góc bản đồ đứng yên quá 4 giây).
-- Shot 1 BẮT BUỘC là "type": "photo", "isHook": true, durationSec 2.3–2.7s, đánh thẳng cảm xúc khán giả ngay 2 giây đầu.
-- Chỉ dùng "infoCard" ở tối đa 2–3 shot có số liệu đáng nhớ (ví dụ kích thước, niên đại, giờ đi mát); các shot còn lại để ảnh/bản đồ thoáng sạch.
-- "caption" mỗi shot chỉ 3–5 chữ súc tích, kèm "highlightWord" là 1–2 chữ đắt giá nhất trong caption để tô vàng #FACC15.
-- Mảng "narration" chia từng câu ngắn 12–16 chữ khớp nhịp đọc nhanh cuốn hút (+12% trên vi-VN-NamMinhNeural), không viết tắt đơn vị.
-- Bắt buộc điền "captionPost": { "hook": "...", "description": "...", "hashtags": ["#BoPhoVePhuYen", ...] } để xuất file out/caption.txt đăng TikTok/Reels luôn.
-- Chỉ dùng ảnh có thật trong danh sách sau: ${availableImages.join(", ")}.
-- "video.id" luôn là "PhuYenTravelRouteV25", "template" là "reels-shots".
+NGUYÊN TẮC KỂ CHUYỆN ĐIỆN ẢNH BẮT BUỘC (v1.0):
+1. CẤM mở đầu bằng lời than vãn chung chung ("đầu óc căng thẳng giữa phố ồn...", "mệt mỏi công việc..."). Hook 3 giây đầu BẮT BUỘC là 1 truyền thuyết dân gian, 1 nghịch lý hoặc 1 hình ảnh cụ thể sống động.
+2. CẤM đọc thông số Wikipedia khô khan trong lời thoại (không đọc rộng bao nhiêu mét, dài bao nhiêu mét, diện tích bao nhiêu). Chỉ chọn đúng 1 chi tiết đắt giá nhất rồi nối mượt sang cảm xúc con người (70% cảm xúc/trải nghiệm tinh thần — 30% câu chuyện vùng đất).
+3. TÁCH SẠCH mẹo đi lại, giờ đi mát, trang phục/giày dép ra "captionPost" (để xuất ra out/caption.txt). Tuyệt đối KHÔNG nhét lời khuyên đi lại vào đoạn kết lời thoại — đoạn kết lời thoại phải lắng đọng, gợi cảm xúc để người xem thở cùng tiếng sóng.
+4. Chia video thành 8–9 shot ngắn (2.5–3.5 giây/shot, tổng 25–30 giây) xen kẽ liên tục giữa "photo" (ảnh thật full màn hình 9:16 Ken Burns mượt, KHÔNG dùng infoCard hay khung thẻ nhỏ) và "map3d" (bản đồ vệ tinh 3D bay/xoay mượt, KHÔNG giữ 1 góc tĩnh quá 4 giây).
+5. Tạo mảng "subtitles" kiểu phụ đề phim ngắn: mỗi nhịp 4–6 chữ khớp tự nhiên với lời đọc, kèm "highlightWord" là 1–2 chữ đắt giá nhất để tô vàng ấm #FACC15.
+6. Mảng "narration" dùng giọng kể gần gũi, tự nhiên, ngắt nghỉ giàu cảm xúc (phù hợp vi-VN-NamMinhNeural tốc độ +12%).
+7. Bắt buộc điền "captionPost": { "hook": "...", "description": "...(gồm mẹo đi lại, giờ đẹp, lưu ý thực tế)...", "hashtags": ["#BoPhoVePhuYen", ...] } để xuất file out/caption.txt.
+8. Chỉ dùng ảnh có thật trong danh sách sau: ${availableImages.join(", ")}.
+9. "video.id" luôn là "PhuYenTravelRouteV25", "template" là "reels-shots".
 
 TOÀN BỘ TÀI LIỆU KIẾN THỨC & TÂM LÝ KHÁN GIẢ TRONG THƯ MỤC knowledge/ (${knowledgeDocs.length} file):
 ${knowledgeBundle}
