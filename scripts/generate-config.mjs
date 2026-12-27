@@ -24,7 +24,7 @@ function parseArgs(argv) {
   const args = {
     topic: process.env.TOPIC_OR_SCRIPT || "",
     out: "configs/auto-latest.json",
-    model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
   };
 
   for (let i = 0; i < argv.length; i++) {
